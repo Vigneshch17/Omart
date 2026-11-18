@@ -3,7 +3,7 @@ import {randomBytes} from 'node:crypto';
 import {resolve} from 'node:path';
 const root=resolve(import.meta.dirname,'..'),env={...process.env};
 try{for(const line of (await readFile(resolve(root,'.env'),'utf8')).split(/\r?\n/)){const m=/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/.exec(line);if(m&&env[m[1]]===undefined)env[m[1]]=m[2].replace(/^['"]|['"]$/g,'')}}catch(error){if(error.code!=='ENOENT')throw error}
-const base='http://localhost:'+(env.PORT||3000),folder=resolve(root,'.local'),file=resolve(folder,'stakeholder-access.json');
+const base='http://localhost:'+(env.PORT||3000),folder=resolve(root,env.OMART_ACCESS_DIR||'.local'),file=resolve(folder,'stakeholder-access.json');
 const roleIndex=process.argv.indexOf('--role'),selectedRole=roleIndex>=0?process.argv[roleIndex+1]:null;
 if(roleIndex>=0&&!['customer','wholesaler','supplier'].includes(selectedRole))throw Error('Use --role customer, wholesaler or supplier.');
 let saved;try{saved=JSON.parse(await readFile(file,'utf8'))}catch(error){if(error.code!=='ENOENT')throw error;saved={createdAt:new Date().toISOString(),base,accounts:[]}}
@@ -14,7 +14,7 @@ const storage=(await request('health/ready')).data.storage;
 const admin=await request('admin/login',{password:env.OMART_ADMIN_PASSWORD});
 saved.admin={login:base+'/store/?admin=1',username:'No username required',password:env.OMART_ADMIN_PASSWORD};await persist();
 const entries=[['Customer','customer','9000000101',null],['Wholesale / Dealer','wholesale','9000000102','wholesaler'],['Vendor / Labs','vendor','9000000104','supplier']];
-for(const [label,alias,phone,role] of entries){if(selectedRole&&(role||'customer')!==selectedRole)continue;const email=alias+'.demo@omart.test';let account=saved.accounts.find(row=>row.email===email);if(!account){account={stakeholder:label,email,password:'OM-'+randomBytes(15).toString('base64url'),phone,role:role||'customer',login:base+'/store/?account=login'};saved.accounts.push(account);await persist()}
+for(const [label,alias,phone,role] of entries){if(selectedRole&&(role||'customer')!==selectedRole)continue;const email=alias+'.demo@omart.test';let account=saved.accounts.find(row=>row.email===email);if(!account){account={stakeholder:label,email,password:env.OMART_DEMO_PASSWORD||'OM-'+randomBytes(15).toString('base64url'),phone,role:role||'customer',login:base+'/store/?account=login'};saved.accounts.push(account);await persist()}
 account.stakeholder=label;await persist();
 let signed;
 try{signed=await request('customers/login',{email,password:account.password})}catch(error){

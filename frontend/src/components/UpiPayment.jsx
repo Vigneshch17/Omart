@@ -8,7 +8,11 @@ const payee=import.meta.env.VITE_UPI_ID || 'abcde@ybl';
 const name=import.meta.env.VITE_UPI_NAME || 'OMart';
 const duration=10*60*1000;
 
-export default function UpiPayment({total,cartKey,disabled=false}) {
+export default function UpiPayment(props) {
+ if(import.meta.env.VITE_DEMO_MODE==='true')return <section className="upi-payment" aria-label="Demo payment"><h3>Client demo</h3><p>Live payments are disabled. You can submit a test order request and review it in the admin panel.</p></section>;
+ return <LiveUpiPayment {...props}/>;
+}
+function LiveUpiPayment({total,cartKey,disabled=false}) {
  const [attempt,setAttempt]=useState(0),[session,setSession]=useState(null),[now,setNow]=useState(Date.now),[failure,setFailure]=useState('');
  const key=JSON.stringify([cartKey,total,attempt]);
  useEffect(()=>{

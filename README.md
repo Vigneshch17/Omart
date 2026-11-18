@@ -22,6 +22,8 @@ Run `npm run dev` alongside the backend for frontend development. Run `npm test`
 
 The complete application requires a Node.js runtime, persistent database storage and persistent upload storage. A static frontend upload alone does not activate the backend workflows. See `docs/deployment.md` and `.env.example` for runtime settings. Production requires an explicit storage mode and HTTPS public origin. An empty production store starts without sample products unless `OMART_SEED_DEMO=1` is explicitly selected.
 
+For a free disposable client demonstration with all account roles, use `docs/render-client-demo.md`. Its Render launcher uses isolated temporary data and its demo build disables live payment links. It does not provide durable storage for a live store.
+
 ## Private files
 
 Keep `.env`, `.local/`, `data/`, `media/`, backups, logs and generated previews out of source control. These contain credentials, customer records or runtime files. Configure deployment secrets in the hosting provider rather than committing them. Use separate demo accounts and data for client demonstrations.

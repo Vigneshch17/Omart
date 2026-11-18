@@ -1,6 +1,6 @@
 # Reliability and deployment preparation — Stage 7
 
-No external deployment has been performed. The original homepage stays at `/`; the React app remains at `/store/` pending browser review and an explicit cutover decision. Payment integration is still excluded and wholesale quotes remain manual.
+The shared React storefront is served at `/`, `/index.html` and `/store/`. Responsive browser review is recorded in `artifacts/responsive-review.md` locally. UPI QR payments require manual verification; `VITE_DEMO_MODE=true` disables live payment links in a demo build. For the disposable Render client-demo setup, see `render-client-demo.md`. No successful external application deployment has been verified yet.
 
 ## Runtime behavior
 

@@ -15,6 +15,7 @@ backups/
 /media/
 /artifacts/
 /client-preview/
+/.render-demo/
 *.log
 *.zip
 .netlify/
