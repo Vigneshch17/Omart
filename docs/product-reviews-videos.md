@@ -1,0 +1,21 @@
+# Product reviews and videos
+
+The original `index.html` and `admin.html` product editors also provide the same video upload, preview and removal controls. Homepage product cards link to product details without a separate reviews link. Reviews appear at the bottom of each product page, below the description, specifications and ingredients/care information. The original product page displays the uploaded video alongside its photo and replaces related-product recommendations with reviews. These pages use the same authenticated API and stored reviews as the React storefront. Use the OMart Node server on port 3000 for uploads and reviews; a static preview server does not provide these APIs.
+
+Each React product page shows customer reviews in place of the former “More from O’Mart” recommendations. Visitors can read reviews and the average rating. Signed-in customers can post a rating from 1 to 5 and a comment of 3–2,000 characters, then edit their own review, after an order placed with their account containing that product is marked Delivered. Each account has one review per product. Names come from the authenticated account; customer IDs, emails and phone numbers are excluded from public responses. New and updated reviews publish immediately and display a verified purchase label after the server confirms a delivered order. Older reviews remain readable; eligibility is required to update them. Guest orders are not automatically linked by phone number.
+
+In **Admin operations → Catalog → Edit product → Product video**, choose an MP4 or WebM file of up to 50 MB. The editor uploads the video, displays a preview and fills in the video path. **Save product** publishes the attachment. The product gallery then offers Photo and Product video controls. Removing the attachment and saving hides it from the product without deleting the stored file.
+
+`POST /api/v1/admin/product-videos` accepts the raw video body and requires an admin session. The server checks size, media type and the MP4/WebM header, generates the filename and streams the upload to disk. Playback supports byte ranges, including seeking. A valid container header does not guarantee that every codec is playable in every browser; use widely supported MP4/H.264 or WebM encodings.
+
+Uploaded files are stored in `media/products/`. Keep this directory on persistent storage and back it up separately from the JSON store backup. MongoDB stores the product's video URL, not the video bytes; multiple application instances must share the media directory. External MP4/WebM URLs can also be entered in the product editor. Unattached uploads are retained.
+
+Reviews use the local `store.json` snapshot or the MongoDB `reviews` collection. Local snapshots and normal JSON backups retain reviews. Older snapshots without reviews load as an empty review list. MongoDB enforces a unique product/customer pair.
+
+Review routes are `GET` and `POST /api/v1/products/:productId/reviews`. Reads return the average, total count, up to 50 recently updated reviews and the signed-in customer's own review. POST creates or updates that customer's review; it ignores caller-supplied identity fields. Writes use the existing origin checks and rate limiting.
+
+## Customer review photos
+
+Both product page versions accept up to three optional JPEG, PNG or WebP photos per review, at most 5 MB each. Customers can preview and remove photos before posting or updating. Photos display below the review comment and open at full size when selected. Review writing and photo submission require a delivered order linked to the signed-in account; public review reading remains available to everyone.
+
+The review POST accepts retained `photos` URLs and new base64 data URLs in `newPhotos`. The server limits the combined count to three, verifies that retained photos belong to the current customer’s review, decodes and validates new images, removes image metadata, rotates them and resizes them to fit within 1600 × 1600 pixels before writing JPEG files to `media/reviews/`. Invalid batches and failed review writes clean up new files. Removed photos are detached from the review; old stored files are retained. Back up `media/reviews/` alongside other media; JSON backups store photo references, not image bytes.

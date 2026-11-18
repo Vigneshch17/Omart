@@ -1,0 +1,2 @@
+export function routeFromUrl(url){const parsed=new URL(url,'http://localhost/');const hash=new URLSearchParams(parsed.hash.slice(1));return{productId:parsed.searchParams.get('product')||hash.get('product')||null,checkout:parsed.searchParams.get('checkout')==='1',tracking:parsed.searchParams.get('track')==='1',admin:parsed.searchParams.get('admin')==='1',partners:parsed.searchParams.get('partners')==='1',account:parsed.searchParams.get('account')||null}}
+export const productHref=id=>'/store/?product='+encodeURIComponent(id);

@@ -1,0 +1,5 @@
+import {validateProducts} from '../../../product-contract.mjs';
+export const CATALOG_CACHE_KEY='omart-public-catalog-v1';
+export const CACHE_MAX_AGE=7*24*60*60*1000;
+export function readCatalogCache(storage,now=Date.now()){try{const raw=storage?.getItem(CATALOG_CACHE_KEY);if(!raw||raw.length>4000000)return null;const cache=JSON.parse(raw);if(cache.version!==1||!Number.isFinite(cache.savedAt)||cache.savedAt>now||now-cache.savedAt>CACHE_MAX_AGE||validateProducts(cache.products))return null;return cache}catch{return null}}
+export async function resilientCatalog(fetcher,{signal,storage,now=Date.now()}={}){try{const products=await fetcher(signal);if(signal?.aborted)throw new DOMException('Aborted','AbortError');const savedAt=now;try{storage?.setItem(CATALOG_CACHE_KEY,JSON.stringify({version:1,savedAt,products}))}catch{}return{products,offline:false,savedAt}}catch(error){if(error.name==='AbortError'||!error.recoverable)throw error;const cached=readCatalogCache(storage,now);if(!cached)throw error;return{products:cached.products,offline:true,savedAt:cached.savedAt}}}

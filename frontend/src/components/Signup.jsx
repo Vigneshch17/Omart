@@ -1,0 +1,2 @@
+import {useAuth} from '../state/AuthContext';
+export default function Signup(){const {customer}=useAuth();return <div className="promo-strip"><div className="promo-copy"><strong>New customer offers</strong><span>Offers on selected products</span><span>Sign up for an extra 5% off your first order</span></div><a className="promo-account-link" href={'/store/?account='+(customer?'login':'signup')}>{customer?'My account':'Sign up & save'}</a></div>}

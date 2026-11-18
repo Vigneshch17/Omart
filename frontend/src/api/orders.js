@@ -1,0 +1,3 @@
+export async function postJson(path,body,signal){const response=await fetch('/api/v1/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal});const result=await response.json();if(!response.ok){const error=new Error(result.error||'The request could not be completed.');error.status=response.status;throw error}return result}
+export function trackingKey(){return [...crypto.getRandomValues(new Uint8Array(32))].map(n=>n.toString(16).padStart(2,'0')).join('')}
+export function readReceipts(){try{const list=JSON.parse(localStorage.getItem('omart-orders-v1')||'[]');return Array.isArray(list)?list:[]}catch{return []}}

@@ -1,0 +1,32 @@
+.env
+data/
+
+node_modules/
+frontend/dist/
+
+.env.*
+!.env.example
+backups/
+
+# Private local account credentials
+.local/
+
+# Runtime uploads, generated previews, logs and local tool state
+/media/
+/artifacts/
+/client-preview/
+*.log
+*.zip
+.netlify/
+.openai/
+.codex/
+.agents/
+.aws/
+.DS_Store
+Thumbs.db
+
+# Private signing keys and certificate bundles
+*.pem
+*.key
+*.p12
+*.pfx

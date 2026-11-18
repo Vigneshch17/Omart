@@ -1,0 +1,72 @@
+{
+  "method": "Built-in image_gen tool; one generated image per product.",
+  "commonPrompt": "Warm cream seamless studio backdrop and pale sandstone surface, warm orange palette, natural soft side lighting, realistic material texture, elegant restrained styling, centered subject fully visible with 15% breathing room. No words, labels, logos, badges, watermark, invented certifications or packaging claims. One individual product photograph, not collage.",
+  "subjects": [
+    [
+      "Wild Forest Honey",
+      "Unlabeled clear glass jar of amber honey, honey dipper, honeycomb and forest leaves."
+    ],
+    [
+      "Cold Pressed Coconut Oil",
+      "Clear bottle of pale coconut oil with halved coconut."
+    ],
+    [
+      "Organic Turmeric Powder",
+      "Ceramic bowl of turmeric powder with scoop and turmeric roots."
+    ],
+    [
+      "Wood Pressed Groundnut Oil",
+      "Bottle of golden groundnut oil with peanuts."
+    ],
+    [
+      "Neem & Tulsi Soap",
+      "Two olive green soap bars, neem leaves and tulsi sprigs."
+    ],
+    [
+      "Raw Jackfruit Chips",
+      "Bowl of golden jackfruit chips and cut green jackfruit."
+    ],
+    [
+      "Organic Jaggery",
+      "Jaggery blocks and broken chunks on a ceramic plate with sugarcane."
+    ],
+    [
+      "Cold Pressed Sesame Oil",
+      "Bottle of amber sesame oil and dish of ivory sesame seeds."
+    ]
+  ],
+  "assets": [
+    {
+      "productKey": "honey",
+      "file": "img/products/honey-v1.png"
+    },
+    {
+      "productKey": "coconut-oil",
+      "file": "img/products/coconut-oil-v1.png"
+    },
+    {
+      "productKey": "turmeric",
+      "file": "img/products/turmeric-v1.png"
+    },
+    {
+      "productKey": "groundnut-oil",
+      "file": "img/products/groundnut-oil-v1.png"
+    },
+    {
+      "productKey": "soap",
+      "file": "img/products/soap-v1.png"
+    },
+    {
+      "productKey": "jackfruit-chips",
+      "file": "img/products/jackfruit-chips-v1.png"
+    },
+    {
+      "productKey": "jaggery",
+      "file": "img/products/jaggery-v1.png"
+    },
+    {
+      "productKey": "sesame-oil",
+      "file": "img/products/sesame-oil-v1.png"
+    }
+  ]
+}

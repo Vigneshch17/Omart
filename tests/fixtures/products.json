@@ -1,0 +1,74 @@
+[
+  {
+    "id": 1,
+    "name": "Wild Forest Honey",
+    "category": "Pantry",
+    "sku": "PAN-001",
+    "quantity": 24,
+    "price": 399,
+    "emoji": "🍯"
+  },
+  {
+    "id": 2,
+    "name": "Cold Pressed Coconut Oil",
+    "category": "Oils & Ghee",
+    "sku": "OIL-014",
+    "quantity": 8,
+    "price": 349,
+    "emoji": "🥥"
+  },
+  {
+    "id": 3,
+    "name": "Organic Turmeric Powder",
+    "category": "Spices",
+    "sku": "SPI-006",
+    "quantity": 42,
+    "price": 120,
+    "emoji": "🌾"
+  },
+  {
+    "id": 4,
+    "name": "Wood Pressed Groundnut Oil",
+    "category": "Oils & Ghee",
+    "sku": "OIL-021",
+    "quantity": 15,
+    "price": 289,
+    "emoji": "🫙"
+  },
+  {
+    "id": 5,
+    "name": "Neem & Tulsi Soap",
+    "category": "Natural Care",
+    "sku": "CAR-008",
+    "quantity": 6,
+    "price": 95,
+    "emoji": "🧼"
+  },
+  {
+    "id": 6,
+    "name": "Raw Jackfruit Chips",
+    "category": "Snacks",
+    "sku": "SNA-003",
+    "quantity": 0,
+    "price": 150,
+    "emoji": "🍃"
+  },
+  {
+    "id": 7,
+    "name": "Organic Jaggery",
+    "category": "Pantry",
+    "sku": "PAN-012",
+    "quantity": 31,
+    "price": 85,
+    "emoji": "🍬"
+  },
+  {
+    "id": 8,
+    "name": "Cold Pressed Sesame Oil",
+    "category": "Oils & Ghee",
+    "sku": "OIL-009",
+    "quantity": 11,
+    "price": 320,
+    "emoji": "🌻"
+  }
+]

@@ -1,0 +1,14 @@
+.brand-mark-section{margin:0 0 42px}
+.brand-mark-grid{min-height:400px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:24px;padding:clamp(26px,5vw,62px);border-radius:20px;overflow:hidden;background:radial-gradient(ellipse at 76% 48%,#d99b39 0%,#b87327 38%,#81451f 78%);color:#fff8eb}
+.brand-mark-copy{max-width:440px;position:relative;z-index:1}
+.brand-mark-copy .shop-eyebrow{color:#ffe0a1}
+.brand-mark-copy h2{font:700 clamp(32px,4vw,49px)/1.07 'Playfair Display',serif;margin:10px 0 16px;letter-spacing:-.02em}
+.brand-mark-copy p{max-width:390px;color:#fff0d7;font-size:14px;line-height:1.8;margin:0 0 22px}
+.brand-mark-copy a{color:#ffe2aa;font-weight:700;font-size:12px;text-decoration:none}
+.brand-mark-copy a:hover{text-decoration:underline}
+.brand-mark-stage{position:relative;width:100%;height:340px;min-height:280px;overflow:hidden;touch-action:pan-y}
+.brand-mark-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.brand-mark-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:opacity .4s ease}
+.brand-mark-stage.is-ready .brand-mark-poster{opacity:0}
+@media(max-width:800px){.brand-mark-grid{grid-template-columns:minmax(0,1fr);gap:4px;padding:30px 24px}.brand-mark-copy{max-width:560px}.brand-mark-stage{height:290px;min-height:240px}}
+@media(prefers-reduced-motion:reduce){.brand-mark-poster{transition:none}}

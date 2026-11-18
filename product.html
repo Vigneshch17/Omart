@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>O’Mart product</title></head><body><p><a id="productLink" href="/store/">Open this product in O’Mart</a></p><script>
+// Compatibility fallback for servers still serving the old HTML entry point.
+const params=new URLSearchParams(location.search),id=params.get('id');params.delete('id');if(id)params.set('product',id);
+const target='/store/'+(params.size?'?'+params.toString():'')+location.hash;
+document.getElementById('productLink').href=target;location.replace(target);
+</script></body></html>

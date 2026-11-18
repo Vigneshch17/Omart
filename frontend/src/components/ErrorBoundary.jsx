@@ -1,0 +1,2 @@
+import {Component} from 'react';
+export default class ErrorBoundary extends Component{state={failed:false};static getDerivedStateFromError(){return{failed:true}}render(){if(this.state.failed)return <main className="order-page" role="alert"><h1>Let’s get you back to goodness.</h1><p>This screen could not load. Reconnect and reload the page. Submitted request drafts remain in this browser session.</p><button className="order-primary" onClick={()=>window.location.reload()}>Reload O’Mart</button></main>;return this.props.children}}

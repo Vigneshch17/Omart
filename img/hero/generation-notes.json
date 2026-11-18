@@ -1,0 +1,13 @@
+{
+  "method": "Built-in image_gen",
+  "images": [
+    {
+      "file": "pantry-arrangement-v1.png",
+      "prompt": "Use case: product-mockup. Create one premium photorealistic editorial still life for the right side of the O’Mart grocery website hero. Portrait 4:5 composition. An unlabelled clear glass jar of amber forest honey with wooden dipper and honeycomb, a tall elegant bottle of golden cold pressed oil behind it, ceramic bowls of turmeric, lentils and sesame seeds, modest rustic jaggery chunks. Group all products together on two low warm sandstone plinths, all subjects fully visible, luxurious natural warm side light and tactile textures. Backdrop a rich burnt-orange terracotta seamless studio wall, subtle shadows, warm cream and honey-gold accents. No leaves or leafy motifs. No text, no logos, no badges, no watermark. Balanced high-end food photography, do not resemble a flat icon collage. No people. This is an illustrative product arrangement, not actual labelled packaging."
+    },
+    {
+      "file": "everyday-goodness-v1.png",
+      "prompt": "Use case: product-mockup. Create a premium photorealistic square editorial grocery still life for a small accent card in O’Mart website hero. A ceramic bowl of golden crisp jackfruit chips, small mound of ivory sesame seeds and a simple stack of rustic golden-brown jaggery pieces on pale sandstone. Warm honey-orange natural sunlight, cream background, restrained elegant food styling with tactile textures, close composition yet all objects visible. Match a warm burnt orange and cream grocery brand. No leaves, no foliage, no text, labels, logos, watermark, people. One cohesive scene, not a collage."
+    }
+  ]
+}

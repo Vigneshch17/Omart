@@ -1,0 +1,21 @@
+services:
+  omart:
+    build: .
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 25s
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      OMART_DATA_DIR: /app/data
+      OMART_STORAGE_MODE: "${OMART_STORAGE_MODE:?Set OMART_STORAGE_MODE to local or mongo}"
+      OMART_PUBLIC_ORIGIN: "${OMART_PUBLIC_ORIGIN:?Set the HTTPS storefront origin}"
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - omart-data:/app/data
+      - omart-backups:/app/backups
+volumes:
+  omart-data:
+  omart-backups:

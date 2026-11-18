@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>O’Mart Organic</title></head>
+<body><p><a id="storefrontLink" href="/store/">Open O’Mart Organic</a></p>
+<script>
+// Static-host fallback. The Node server serves the shared app directly at this address.
+const destination='/store/'+location.search+location.hash;
+document.getElementById('storefrontLink').href=destination;
+location.replace(destination);
+</script></body></html>
