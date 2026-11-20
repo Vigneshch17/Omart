@@ -1,0 +1,29 @@
+# Automatic signup emails
+
+New customer registrations first receive an email verification code. A welcome email is queued only after the email address is verified. Duplicate registrations and logins do not queue messages. Existing accounts are not bulk emailed. The email includes the customer's name/email, store link, 5% first-order offer subject to checkout eligibility, and WhatsApp support. It never includes passwords.
+
+Configure these server environment variables (or private `.env` locally):
+
+```dotenv
+OMART_SMTP_HOST=smtp.your-provider.com
+OMART_SMTP_PORT=587
+OMART_SMTP_USER=hello@your-domain.com
+OMART_SMTP_PASSWORD=your-provider-smtp-password
+OMART_MAIL_FROM=OMart <hello@your-domain.com>
+OMART_MAIL_REPLY_TO=hello@your-domain.com
+OMART_PUBLIC_ORIGIN=https://your-store-domain.com
+```
+
+Use your provider's SMTP credentials or app password and an authorized sender address. Port 587 requires STARTTLS; port 465 uses TLS immediately. Certificate validation remains enabled. See [Nodemailer SMTP documentation](https://nodemailer.com/smtp).
+
+Restart the server after configuring these values. No frontend rebuild is needed. Until SMTP is configured, new registrations return an unavailable message rather than creating an account that cannot verify. Partial settings fail validation at startup. Credentials stay on the server and must never be committed or exposed through VITE variables.
+
+The saved customer record contains delivery status and retry metadata. A background worker runs on signup, server startup and every 30 seconds; failures use exponential backoff with at most five attempts. Accounts are created independently of mail delivery. SMTP acceptance does not guarantee inbox placement. Verify delivery with a signup using an inbox you control after configuring SMTP.
+
+Queue claims use a two-minute lease to avoid concurrent sends across workers. As with SMTP generally, a crash after acceptance but before saving the result can cause a duplicate on retry. Pending email survives restarts. Failed messages stop after five attempts and emit a log without the customer's email or SMTP error details. There is no bulk resend or email verification feature in this change.
+
+## Email verification
+
+New accounts have PendingVerification status and receive no customer session. Verification codes expire in 10 minutes and allow five attempts. Resends invalidate the previous code, wait at least 60 seconds, and are limited to five per hour per account, with additional IP limits. Only a keyed hash of the code is saved; the server master secret protects that hash, so rotating it invalidates outstanding codes. Successful verification activates the account and queues its welcome email; the customer then logs in with their password. Existing Active accounts retain their access. Verification emails are sent directly; delivery failures leave the account pending and the verification screen offers resend.
+
+Endpoints: POST /api/v1/customers/verify-email with email and code; POST /api/v1/customers/resend-verification with email. Codes are never returned by these endpoints. A pending account with a correct password receives a verification-required response rather than a session. Render demo identities are preseeded server-side under the demo launcher; no public verification bypass exists.

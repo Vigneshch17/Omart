@@ -4,3 +4,5 @@
 .admin-video-upload{margin:24px 0;padding:18px;border:1px solid #e7d7bf;border-radius:10px;background:#fffaf1}.admin-video-upload h3{margin:0 0 14px;font:22px Georgia,serif}.admin-video-upload label{display:grid;gap:10px;font-size:13px}.admin-video-upload video{display:block;width:100%;max-height:320px;margin:14px 0;background:#211a16;border-radius:8px}.admin-video-upload input{max-width:100%}
 
 .admin-app [role=tabpanel]{scroll-margin-top:20px}.admin-app [role=tabpanel]:focus-visible{outline:2px solid #c96328;outline-offset:4px}
+
+.staff-passwords{margin:24px 0}.staff-password-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px;padding:0 24px 24px}.staff-password-form{min-width:0;display:grid;gap:10px;align-content:start}.staff-password-form h3{margin:0}.staff-password-form>p{margin:0 0 8px}.staff-password-form label{font-weight:600}.staff-password-form input{width:100%;min-width:0;padding:12px;border:1px solid #dec6a8;border-radius:8px;background:#fffcf6;font:16px system-ui}.staff-password-form button{margin-top:8px}

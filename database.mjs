@@ -1,4 +1,5 @@
 import {cartRecord,cartAfterOrder,abandonedCartView} from './abandoned-cart.mjs';
+import {verificationChallenge,verificationMatches} from './email-verification.mjs';
 import {requireVendor,vendorProductFields,checkVendorAttachments,vendorAssetView} from './vendor-product-contract.mjs';
 import {marginRule,marginRuleId,partnerCommission} from './partner-margin.mjs';
 import {supplierFacility,requireSupplier,supplierLedger,supplierContract} from './supplier-contract.mjs';
@@ -15,6 +16,41 @@ import {randomBytes,createHash} from 'node:crypto';
 const root=resolve(fileURLToPath(new URL('.',import.meta.url)));let dataDirectory=resolve(root,'data'),productsFile=resolve(dataDirectory,'products.json'),stateFile=resolve(dataDirectory,'store.json'),databaseConnection=null;
 let customerCarts,localCustomerCarts=[],vendorProducts,vendorAssets,localVendorProducts=[],localVendorAssets=[],marginRules,localMarginRules=[],reviews,localReviews=[],products,orders,partners,partnerRequests,customers,localProducts=[],localOrders=[],localPartners=[],localPartnerRequests=[],localCustomers=[],queue=Promise.resolve();
 function serialize(task){const next=queue.then(task);queue=next.catch(()=>{});return next}
+async function saveVerificationChange(account,changes){
+ if(customers){const result=await customers.updateOne({id:account.id,status:'PendingVerification','emailVerification.nonce':account.emailVerification.nonce,'emailVerification.attempts':account.emailVerification.attempts},{$set:changes});return Boolean(result.matchedCount)}
+ await persistLocal(localProducts,localOrders,localPartners,localPartnerRequests,localCustomers.map(row=>row.id===account.id?{...row,...changes}:row));return true;
+}
+export async function renewEmailVerification(email,secret){return serialize(async()=>{
+ const account=await findCustomerByEmail(email);if(account?.status!=='PendingVerification')return null;
+ const challenge=verificationChallenge(account.id,secret,account.emailVerification);
+ if(!await saveVerificationChange(account,{emailVerification:challenge.record}))throw Object.assign(new Error('Another code was requested. Please try again.'),{status:409});
+ return {id:account.id,name:account.name,email:account.email,code:challenge.code};
+})}
+export async function verifyCustomerEmail(email,code,secret){return serialize(async()=>{
+ const account=await findCustomerByEmail(email);if(account?.status!=='PendingVerification'||!account.emailVerification)return false;
+ const matches=verificationMatches(account.id,code,account.emailVerification,secret);
+ if(!matches){await saveVerificationChange(account,{emailVerification:{...account.emailVerification,attempts:Math.min(5,account.emailVerification.attempts+1)}});return false}
+ return saveVerificationChange(account,{status:'Active',emailVerifiedAt:new Date().toISOString(),emailVerification:null,welcomeEmail:{status:'pending',attempts:0,nextAttemptAt:new Date().toISOString()}});
+})}
+export async function claimWelcomeEmail(){return serialize(async()=>{
+ const now=new Date().toISOString(),lease=randomBytes(16).toString('hex'),until=new Date(Date.now()+120000).toISOString();
+ const query={status:'Active','welcomeEmail.status':{$in:['pending','sending']},'welcomeEmail.attempts':{$lt:5},'welcomeEmail.nextAttemptAt':{$lte:now}};
+ if(customers)return customers.findOneAndUpdate(query,{$set:{'welcomeEmail.status':'sending','welcomeEmail.lease':lease,'welcomeEmail.nextAttemptAt':until},$inc:{'welcomeEmail.attempts':1}},{returnDocument:'after',projection:{_id:0,id:1,name:1,email:1,welcomeEmail:1}});
+ const row=localCustomers.find(c=>c.status==='Active'&&['pending','sending'].includes(c.welcomeEmail?.status)&&c.welcomeEmail.attempts<5&&c.welcomeEmail.nextAttemptAt<=now);if(!row)return null;
+ const welcomeEmail={...row.welcomeEmail,status:'sending',lease,nextAttemptAt:until,attempts:row.welcomeEmail.attempts+1};
+ await persistLocal(localProducts,localOrders,localPartners,localPartnerRequests,localCustomers.map(c=>c.id===row.id?{...c,welcomeEmail}:c));return {id:row.id,name:row.name,email:row.email,welcomeEmail};
+})}
+export async function completeWelcomeEmail(customer,sent){return serialize(async()=>{
+ const exhausted=customer.welcomeEmail.attempts>=5;
+ const welcomeEmail={...customer.welcomeEmail,status:sent?'sent':exhausted?'failed':'pending',nextAttemptAt:new Date(Date.now()+Math.min(3600000,60000*2**customer.welcomeEmail.attempts)).toISOString(),...(sent?{sentAt:new Date().toISOString()}:{})};delete welcomeEmail.lease;
+ if(customers){await customers.updateOne({id:customer.id,'welcomeEmail.lease':customer.welcomeEmail.lease},{$set:{welcomeEmail}});return}
+ await persistLocal(localProducts,localOrders,localPartners,localPartnerRequests,localCustomers.map(c=>c.id===customer.id&&c.welcomeEmail?.lease===customer.welcomeEmail.lease?{...c,welcomeEmail}:c));
+})}
+export async function getStaffCredentials(){return databaseConnection?await databaseConnection.collection('staffCredentials').find({},{projection:{_id:0}}).toArray():Object.entries(await readJson(resolve(dataDirectory,'staff-credentials.json'),{})).map(([role,record])=>({role,...record}))}
+export async function saveStaffCredential(role,passwordHash){
+ if(!['delivery','media'].includes(role))throw new Error('Unknown staff role.');
+ return serialize(async()=>{const record={passwordHash,updatedAt:new Date().toISOString()};if(databaseConnection){await databaseConnection.collection('staffCredentials').updateOne({_id:role},{$set:{role,...record}},{upsert:true});return}const path=resolve(dataDirectory,'staff-credentials.json'),records=await readJson(path,{});await atomicWrite(path,{...records,[role]:record})});
+}
 async function readJson(path,fallback){try{return JSON.parse(await readFile(path,'utf8'))}catch(error){if(error.code==='ENOENT')return fallback;throw error}}
 async function atomicWrite(path,value){const temporary=path+'.'+randomBytes(6).toString('hex')+'.tmp';let handle;try{handle=await open(temporary,'wx',0o600);await handle.writeFile(JSON.stringify(value,null,2)+'\n','utf8');await handle.sync();await handle.close();handle=null;await rename(temporary,path)}catch(error){await handle?.close().catch(()=>{});await unlink(temporary).catch(()=>{});throw error}}
 async function persistLocal(nextProducts,nextOrders,nextPartners=localPartners,nextRequests=localPartnerRequests,nextCustomers=localCustomers,nextReviews=localReviews,nextMarginRules=localMarginRules,nextVendorProducts=localVendorProducts,nextVendorAssets=localVendorAssets,nextCustomerCarts=localCustomerCarts){await atomicWrite(stateFile,{version:3,products:nextProducts,orders:nextOrders,partners:nextPartners,partnerRequests:nextRequests,customers:nextCustomers,reviews:nextReviews,partnerMarginRules:nextMarginRules,vendorProducts:nextVendorProducts,vendorAssets:nextVendorAssets,customerCarts:nextCustomerCarts});localCustomerCarts=nextCustomerCarts;localVendorProducts=nextVendorProducts;localVendorAssets=nextVendorAssets;localMarginRules=nextMarginRules;localReviews=nextReviews;localProducts=nextProducts;localOrders=nextOrders;localPartners=nextPartners;localPartnerRequests=nextRequests;localCustomers=nextCustomers;try{await atomicWrite(productsFile,nextProducts)}catch(error){console.warn('Catalog preview snapshot could not be updated:',error.code)}}
@@ -57,6 +93,12 @@ export async function updateAbandonedCart(id,body,options){return serialize(asyn
  else await persistLocal(localProducts,localOrders,localPartners,localPartnerRequests,localCustomers,localReviews,localMarginRules,localVendorProducts,localVendorAssets,localCustomerCarts.map(row=>row.id===id?next:row));return next;
 })}
 export async function findVendorAsset(id){return vendorAssets?vendorAssets.findOne({id},{projection:{_id:0}}):localVendorAssets.find(row=>row.id===id)}
+export async function registerWholesaleAsset(record){return serialize(async()=>{
+ if(record.purpose!=='wholesale-application'||!['photo','document'].includes(record.kind)||!await findCustomerById(record.partnerId))throw new Error('Invalid wholesale application upload.');
+ if(vendorAssets)await vendorAssets.insertOne(record);
+ else await persistLocal(localProducts,localOrders,localPartners,localPartnerRequests,localCustomers,localReviews,localMarginRules,localVendorProducts,[...localVendorAssets,record]);
+ return {id:record.id,name:record.name,kind:record.kind,url:'/api/v1/partners/wholesale/assets/'+record.id};
+})}
 export async function registerVendorAsset(record){return serialize(async()=>{
  requireVendor(await findPartner(record.partnerId));
  if(vendorAssets)await vendorAssets.insertOne(record);
@@ -150,7 +192,7 @@ export async function submitOrder(requestKey,build){return serialize(async()=>{
  const reserved=[];try{for(const item of order.items){const result=await products.updateOne({id:item.id,quantity:{$gte:item.quantity}},{$inc:{quantity:-item.quantity}});if(!result.modifiedCount)throw new Error('Stock changed. Refresh your bag and try again.');reserved.push(item)}await orders.insertOne(order);if(recovered){try{await customerCarts.updateOne({id:recovered.id,version:tracked.version},{$set:recovered})}catch{console.warn('Saved cart conversion needs reconciliation.')}}return{order,replayed:false}}catch(error){for(const item of reserved)await products.updateOne({id:item.id},{$inc:{quantity:item.quantity}});if(error.code===11000&&requestKey){const replay=await orders.findOne({requestKey},{projection:{_id:0}});if(replay)return{order:replay,replayed:true}}throw error}
 })}
 export async function createOrder(order){return serialize(async()=>{if(orders)await orders.insertOne(order);else await persistLocal(localProducts,[...localOrders,order])})}
-export async function getOrders(limit=500){return orders?orders.find({},{projection:{_id:0,trackingHash:0,requestHash:0,requestKey:0}}).sort({createdAt:-1}).limit(limit).toArray():[...localOrders].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).slice(0,limit).map(({trackingHash,requestHash,requestKey,...order})=>order)}
+export async function getOrders(limit=500,paymentStatus){return orders?orders.find(paymentStatus?{paymentStatus}:{},{projection:{_id:0,trackingHash:0,requestHash:0,requestKey:0}}).sort({createdAt:-1}).limit(limit).toArray():localOrders.filter(order=>!paymentStatus||order.paymentStatus===paymentStatus).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).slice(0,limit).map(({trackingHash,requestHash,requestKey,...order})=>order)}
 export async function updateOrder(id,status,paymentStatus,expectedVersion){return serialize(async()=>{const order=await findOrder(id);if(!order)return false;if(expectedVersion!==undefined&&expectedVersion!==Number(order.version??0)){const error=new Error('This order changed. Refresh it before saving.');error.status=409;throw error}if(!canTransition(order.status,status))throw new Error('Choose the next fulfillment stage, or cancel before shipping.');if(['Cancelled','Delivered'].includes(order.status)&&status!==order.status)throw new Error('Completed or cancelled orders cannot be reopened.');if(status==='Cancelled'&&order.status==='Shipped')throw new Error('Shipped orders must be handled as returns before stock can be released.');const updated={...order,status,paymentStatus,version:Number(order.version??0)+1,updatedAt:new Date().toISOString()};if(status!==order.status)updated.history=[...(order.history||[{status:order.status,at:order.createdAt}]),{status,at:updated.updatedAt}];const release=status==='Cancelled'&&order.status!=='Cancelled'&&order.stockReserved;
  if(!orders){const nextProducts=release?localProducts.map(p=>{const item=order.items.find(item=>item.id===p.id);return item?{...p,quantity:p.quantity+item.quantity}:p}):localProducts;await persistLocal(nextProducts,localOrders.map(o=>o.id===id?updated:o));return true}
  const changed=await orders.updateOne({id,status:order.status},{$set:{status,paymentStatus,version:updated.version,updatedAt:updated.updatedAt,history:updated.history||[]}});if(!changed.matchedCount)throw new Error('The order changed. Refresh and try again.');if(release)for(const item of order.items)await products.updateOne({id:item.id},{$inc:{quantity:item.quantity}});return true

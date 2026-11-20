@@ -1,3 +1,7 @@
+import {verificationChallenge} from './email-verification.mjs';
+import {createWelcomeMailer} from './welcome-email.mjs';
+import {supplierFacility} from './supplier-contract.mjs';
+import {createStaffHandler} from './staff-api.mjs';
 import {lookupPincode} from './pincode-lookup.mjs';
 import {requireVendor} from './vendor-product-contract.mjs';
 import {uploadVendorAsset,serveVendorAsset,deleteVendorFile} from './vendor-assets.mjs';
@@ -7,7 +11,7 @@ import {storeReviewPhotos,removeReviewPhotos} from './review-photos.mjs';
 import {wholesalePrice,requireDealer,dealerSnapshot} from './wholesale-pricing.mjs';
 import {customerRegistration,passwordHash,checkPassword,customerPublic} from './customer-contract.mjs';
 import {runtimeConfig,allowsMutation,readJsonBody,clientIp} from './runtime-config.mjs';
-import {partnerApplication,partnerSubmission,publicPartner,publicPartnerRequest} from './partner-contract.mjs';
+import {wholesaleApplicationAttachments,partnerApplication,partnerSubmission,publicPartner,publicPartnerRequest} from './partner-contract.mjs';
 import {customerDetails,normalizePhone,quoteOrder,trackingView} from './order-contract.mjs';
 import { validateProducts } from './product-contract.mjs';
 import { createServer } from 'node:http';
@@ -16,7 +20,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, resolve, sep, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MongoClient } from 'mongodb';
-import { initializeDatabase, getProducts, findCustomerCart, saveCustomerCart, setCartReminderConsent, getAbandonedCarts, getAbandonedCartView, updateAbandonedCart, getVendorProducts, saveVendorProduct, reviewVendorProduct, registerVendorAsset, findVendorAsset, getPartnerMarginRules, savePartnerMarginRule, deletePartnerMarginRule, getPartnerCommission, getProductReviews, saveProductReview, getOrders, createOrder, replaceProducts, updateOrder, submitOrder, findOrder, hasCustomerOrder, catalogRevision, getAdminOverview, registerPartner, getPartners, getPartnerRequests, submitPartnerRequest, reviewPartnerRecord, storageReady, drainWrites, findCustomerByEmail, findCustomerById, registerCustomer, hasAccountOrder, customerPartners, findCustomerPartner, customerOrders, updateDealerProfile, getWholesaleLedger, updateSupplierFacility, getSupplierLedger, updateSupplierContract } from './database.mjs';
+import { initializeDatabase, renewEmailVerification, verifyCustomerEmail, claimWelcomeEmail, completeWelcomeEmail, getStaffCredentials, saveStaffCredential, getProducts, findCustomerCart, saveCustomerCart, setCartReminderConsent, getAbandonedCarts, getAbandonedCartView, updateAbandonedCart, getVendorProducts, saveVendorProduct, reviewVendorProduct, registerWholesaleAsset, registerVendorAsset, findVendorAsset, getPartnerMarginRules, savePartnerMarginRule, deletePartnerMarginRule, getPartnerCommission, getProductReviews, saveProductReview, getOrders, createOrder, replaceProducts, updateOrder, submitOrder, findOrder, hasCustomerOrder, catalogRevision, getAdminOverview, registerPartner, getPartners, getPartnerRequests, submitPartnerRequest, reviewPartnerRecord, storageReady, drainWrites, findCustomerByEmail, findCustomerById, registerCustomer, hasAccountOrder, customerPartners, findCustomerPartner, customerOrders, updateDealerProfile, getWholesaleLedger, updateSupplierFacility, getSupplierLedger, updateSupplierContract } from './database.mjs';
 
 const root = resolve(fileURLToPath(new URL('.', import.meta.url)));
 // Load local secrets without requiring a third-party dotenv package.
@@ -37,6 +41,8 @@ if (!password || password.length < 12) {
   process.exit(1);
 }
 const config=runtimeConfig(process.env);
+const staffPasswords=[process.env.OMART_DELIVERY_PASSWORD,process.env.OMART_MEDIA_PASSWORD].filter(Boolean);
+if(staffPasswords.some(value=>value.length<12||value===password)||new Set(staffPasswords).size!==staffPasswords.length)throw new Error('Staff passwords must be distinct, at least 12 characters, and different from the master admin password.');
 let shuttingDown=false;
 let mongoClient = null;
 let mongoDb = null;
@@ -88,6 +94,12 @@ async function customerProfile(account){return customerPublic(account,{welcomeAv
 function signCustomerIn(req,res,account,profile,status=200){const old=cookieToken(req,'omart_customer');if(old)customerSessions.delete(old);const token=randomBytes(32).toString('base64url');customerSessions.set(token,{id:account.id,expires:Date.now()+8*60*60*1000});return json(res,status,{customer:profile},{'Set-Cookie':[sessionCookie('omart_customer',token),sessionCookie('omart_partner','',0)]})}
 async function partnerSession(req,role){if(role&&!['wholesaler','supplier'].includes(role))return null;const account=await customerSession(req);return account?findCustomerPartner(account.id,role):null}
 function validPartnerKeys(body){return typeof body.requestKey==='string'&&/^[-a-zA-Z0-9]{20,100}$/.test(body.requestKey)}
+async function handleAbandonedCarts(req,res,url){
+    const abandonedMatch=/^\/api\/admin\/abandoned-carts(?:\/([^/]+)(?:\/(draft|opt-out))?)?$/.exec(url.pathname);
+    if(abandonedMatch){const requested=Number(url.searchParams.get('delayMinutes')||process.env.OMART_ABANDONED_CART_MINUTES||60);if(!Number.isFinite(requested)||requested<1||requested>10080)return json(res,400,{error:'Choose a delay between 1 and 10,080 minutes.'});const options={delayMinutes:requested,origin:config.origin};try{if(abandonedMatch[2]==='opt-out'){if(req.method!=='PUT')return json(res,405,{error:'Method not allowed.'});const body=await readBody(req);if(body.optOut!==true)return json(res,400,{error:'Confirm the customer requested an opt-out.'});if(!await findCustomerCart(abandonedMatch[1]))return json(res,404,{error:'Cart not found.'});return json(res,200,await setCartReminderConsent(abandonedMatch[1],false))}if(abandonedMatch[2]==='draft'){if(req.method!=='GET')return json(res,405,{error:'Method not allowed.'});const view=await getAbandonedCartView(abandonedMatch[1],options);if(!view?.canFollowUp)return json(res,409,{error:'This cart is no longer eligible for WhatsApp follow-up.'});res.writeHead(302,{Location:view.whatsappUrl,'Cache-Control':'no-store'});return res.end()}if(req.method==='GET'&&!abandonedMatch[1])return json(res,200,{delayMinutes:requested,automaticSending:false,carts:await getAbandonedCarts(options)});if(req.method==='PUT'&&abandonedMatch[1]){const result=await updateAbandonedCart(abandonedMatch[1],await readBody(req),options);return json(res,result?200:404,result||{error:'Cart not found.'})}return json(res,405,{error:'Method not allowed.'})}catch(error){return json(res,error.status||(error.code?503:400),{error:error.code?'Cart follow-up is unavailable.':error.message})}}
+}
+const staffHandler=createStaffHandler({env:process.env,config,root,json,readBody,clientIp,requireAdmin,getStaffCredentials,saveStaffCredential,getProducts,catalogRevision,replaceProducts,getOrders,findOrder,updateOrder,uploadProductVideo,handleAbandonedCarts});
+const welcomeMailer=createWelcomeMailer({env:process.env,claim:claimWelcomeEmail,complete:completeWelcomeEmail});
 const server = createServer(async (req, res) => {
   res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('X-Frame-Options','DENY');res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
   try {
@@ -96,14 +108,36 @@ const server = createServer(async (req, res) => {
     const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
     // Versioned routes share the existing handlers during the migration.
     if (url.pathname.startsWith('/api/v1/')) url.pathname = '/api/' + url.pathname.slice(8);
+    if(await staffHandler(req,res,url))return;
     if(req.method==='GET'&&['/vendor','/vendor/','/vendor.html'].includes(url.pathname)){res.writeHead(302,{Location:'/store/?partners=1&role=supplier','Cache-Control':'no-store'});return res.end()}
     if(req.method==='GET'&&url.pathname==='/api/health/live')return json(res,200,{status:'ok'});
     if(req.method==='GET'&&url.pathname==='/api/health/ready'){let timer;try{const storage=await Promise.race([storageReady(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Storage timeout')),2500)})]);if(config.production)await readFile(resolve(root,'frontend/dist/index.html'));return json(res,200,{status:'ready',storage,payments:'disabled'})}catch{return json(res,503,{status:'unavailable'})}finally{clearTimeout(timer)}}
     if(req.method==='POST'&&url.pathname==='/api/customers/register'){
-      if(!partnerRate(req,'customer-register',8))return json(res,429,{error:'Too many attempts. Try again in a minute.'});try{const body=await readBody(req),fields=customerRegistration(body);const account={id:'OM-CUS-'+randomBytes(6).toString('hex').toUpperCase(),...fields,passwordHash:await passwordHash(body.password),status:'Active',createdAt:new Date().toISOString()};if(!await registerCustomer(account))return json(res,409,{error:'An account with this email already exists. Please sign in.'});return signCustomerIn(req,res,account,await customerProfile(account),201)}catch(error){const unavailable=error.code||String(error.name).startsWith('Mongo');return json(res,error.status||(unavailable?503:400),{error:unavailable?'Account creation could not be confirmed. Try signing in before registering again.':error.message})}
+      if(!partnerRate(req,'customer-register',8))return json(res,429,{error:'Too many attempts. Try again in a minute.'});
+      if(!welcomeMailer.enabled)return json(res,503,{error:'Email verification is temporarily unavailable. Please try signing up later.'});
+      try{
+       const body=await readBody(req),fields=customerRegistration(body),id='OM-CUS-'+randomBytes(6).toString('hex').toUpperCase(),challenge=verificationChallenge(id,password);
+       const account={id,...fields,passwordHash:await passwordHash(body.password),status:'PendingVerification',createdAt:new Date().toISOString(),emailVerification:challenge.record};
+       if(!await registerCustomer(account))return json(res,409,{error:'An account with this email already exists. Please sign in or verify your email.'});
+       let codeSent=true;try{await welcomeMailer.sendVerification(account,challenge.code)}catch{codeSent=false;console.warn('Verification email delivery failed. Customer: '+id)}
+       return json(res,201,{verificationRequired:true,email:account.email,codeSent,message:codeSent?'Enter the verification code sent to your email.':'Your account is awaiting verification, but the email could not be sent. Wait one minute and resend the code.'});
+      }catch(error){return json(res,error.status||503,{error:error.status?error.message:'Account creation could not be confirmed. Try signing in before registering again.'})}
+    }
+    if(req.method==='POST'&&url.pathname==='/api/customers/verify-email'){
+      if(!partnerRate(req,'verify-email',15))return json(res,429,{error:'Too many attempts. Try again in a minute.'});
+      const body=await readBody(req),email=String(body.email||'').trim().toLowerCase();
+      if(!await verifyCustomerEmail(email,body.code,password))return json(res,400,{error:'The code is incorrect, expired, or has reached its attempt limit. Request a new code if needed.'});
+      void welcomeMailer.wake();return json(res,200,{verified:true,message:'Email verified. You can now log in.'});
+    }
+    if(req.method==='POST'&&url.pathname==='/api/customers/resend-verification'){
+      if(!partnerRate(req,'resend-verification',5))return json(res,429,{error:'Too many requests. Try again in a minute.'});
+      if(!welcomeMailer.enabled)return json(res,503,{error:'Email verification is temporarily unavailable. Please try again later.'});
+      const body=await readBody(req),email=String(body.email||'').trim().toLowerCase();
+      if(email.length>150||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return json(res,400,{error:'Enter a valid email address.'});
+      try{const account=await renewEmailVerification(email,password);if(account)await welcomeMailer.sendVerification(account,account.code);return json(res,200,{message:'If this email is awaiting verification, a new code has been sent. Check your inbox and spam folder.'})}catch(error){return json(res,error.status||503,{error:error.status?error.message:'The verification email could not be sent. Wait one minute and try again.'})}
     }
     if(req.method==='POST'&&url.pathname==='/api/customers/login'){
-      if(!partnerRate(req,'customer-login',15))return json(res,429,{error:'Too many attempts. Try again in a minute.'});const body=await readBody(req),email=String(body.email||'').trim().toLowerCase();if(email.length>150)return json(res,401,{error:'Email or password is incorrect.'});const account=await findCustomerByEmail(email),dummy='scrypt$'+'0'.repeat(32)+'$'+'0'.repeat(128);const valid=await checkPassword(body.password,account?.passwordHash||dummy);if(!account||!valid||account.status!=='Active')return json(res,401,{error:'Email or password is incorrect.'});return signCustomerIn(req,res,account,await customerProfile(account))
+      if(!partnerRate(req,'customer-login',15))return json(res,429,{error:'Too many attempts. Try again in a minute.'});const body=await readBody(req),email=String(body.email||'').trim().toLowerCase();if(email.length>150)return json(res,401,{error:'Email or password is incorrect.'});const account=await findCustomerByEmail(email),dummy='scrypt$'+'0'.repeat(32)+'$'+'0'.repeat(128);const valid=await checkPassword(body.password,account?.passwordHash||dummy);if(account&&valid&&account.status==='PendingVerification')return json(res,403,{error:'Verify your email before logging in.',verificationRequired:true,email:account.email});if(!account||!valid||account.status!=='Active')return json(res,401,{error:'Email or password is incorrect.'});return signCustomerIn(req,res,account,await customerProfile(account))
     }
     if(req.method==='GET'&&url.pathname==='/api/customers/session'){const account=await customerSession(req);return json(res,200,account?{authenticated:true,customer:await customerProfile(account)}:{authenticated:false})}
     if(req.method==='POST'&&url.pathname==='/api/customers/logout'){const token=cookieToken(req,'omart_customer');if(token)customerSessions.delete(token);return json(res,200,{authenticated:false},{'Set-Cookie':[sessionCookie('omart_customer','',0),sessionCookie('omart_partner','',0)]})}
@@ -115,11 +149,39 @@ const server = createServer(async (req, res) => {
     if(url.pathname==='/api/customers/cart-reminders'){
       const account=await customerSession(req);if(!account)return json(res,401,{error:'Customer sign-in required.'});if(req.method!=='PUT')return json(res,405,{error:'Method not allowed.'});try{return json(res,200,await setCartReminderConsent(account.id,(await readBody(req)).enabled))}catch(error){return json(res,error.code?503:400,{error:error.code?'Could not save reminder preference.':error.message})}
     }
-    const abandonedMatch=/^\/api\/admin\/abandoned-carts(?:\/([^/]+)(?:\/(draft|opt-out))?)?$/.exec(url.pathname);
-    if(abandonedMatch){if(!requireAdmin(req,res))return;const requested=Number(url.searchParams.get('delayMinutes')||process.env.OMART_ABANDONED_CART_MINUTES||60);if(!Number.isFinite(requested)||requested<1||requested>10080)return json(res,400,{error:'Choose a delay between 1 and 10,080 minutes.'});const options={delayMinutes:requested,origin:config.origin};try{if(abandonedMatch[2]==='opt-out'){if(req.method!=='PUT')return json(res,405,{error:'Method not allowed.'});const body=await readBody(req);if(body.optOut!==true)return json(res,400,{error:'Confirm the customer requested an opt-out.'});if(!await findCustomerCart(abandonedMatch[1]))return json(res,404,{error:'Cart not found.'});return json(res,200,await setCartReminderConsent(abandonedMatch[1],false))}if(abandonedMatch[2]==='draft'){if(req.method!=='GET')return json(res,405,{error:'Method not allowed.'});const view=await getAbandonedCartView(abandonedMatch[1],options);if(!view?.canFollowUp)return json(res,409,{error:'This cart is no longer eligible for WhatsApp follow-up.'});res.writeHead(302,{Location:view.whatsappUrl,'Cache-Control':'no-store'});return res.end()}if(req.method==='GET'&&!abandonedMatch[1])return json(res,200,{delayMinutes:requested,automaticSending:false,carts:await getAbandonedCarts(options)});if(req.method==='PUT'&&abandonedMatch[1]){const result=await updateAbandonedCart(abandonedMatch[1],await readBody(req),options);return json(res,result?200:404,result||{error:'Cart not found.'})}return json(res,405,{error:'Method not allowed.'})}catch(error){return json(res,error.status||(error.code?503:400),{error:error.code?'Cart follow-up is unavailable.':error.message})}}
+    if(url.pathname.startsWith('/api/admin/abandoned-carts')){if(!requireAdmin(req,res))return;return handleAbandonedCarts(req,res,url)}
     if(req.method==='GET'&&url.pathname==='/api/customers/orders'){const account=await customerSession(req);if(!account)return json(res,401,{error:'Customer sign-in required.'});return json(res,200,(await customerOrders(account.id)).map(trackingView))}
     if(req.method==='POST'&&url.pathname==='/api/partners/apply'){
-      if(!partnerRate(req,'apply',8))return json(res,429,{error:'Too many applications. Try again in a minute.'});try{const body=await readBody(req);if(!validPartnerKeys(body)||typeof body.accessKey!=='string'||!/^[-a-zA-Z0-9]{32,128}$/.test(body.accessKey))return json(res,400,{error:'Valid request and private access keys are required.'});const linkedCustomer=await customerSession(req);const fields=partnerApplication(body),accessHash=hash(body.accessKey),requestHash=hash(JSON.stringify({...fields,accessHash,customerId:linkedCustomer?.id||null}));const result=await registerPartner({id:'OM-PTN-'+randomBytes(6).toString('hex').toUpperCase(),...fields,...(linkedCustomer?{customerId:linkedCustomer.id}:{}),status:'Pending',version:0,createdAt:new Date().toISOString(),requestKey:body.requestKey,requestHash,accessHash});if(result.replayed&&result.record.requestHash!==requestHash)return json(res,409,{error:'This request key was already used for a different application.'});return json(res,result.replayed?200:201,{partner:publicPartner(result.record),message:'Application received. Keep your private access key to check progress. New submissions require admin approval.'})}catch(error){return json(res,error.status||(error.code||String(error.name).startsWith('Mongo')?503:400),{error:error.code||String(error.name).startsWith('Mongo')?'The request could not be confirmed. Retry the same request in a moment.':error.message})}
+      if(!partnerRate(req,'apply',8))return json(res,429,{error:'Too many applications. Try again in a minute.'});try{const body=await readBody(req);if(!validPartnerKeys(body)||typeof body.accessKey!=='string'||!/^[-a-zA-Z0-9]{32,128}$/.test(body.accessKey))return json(res,400,{error:'Valid request and private access keys are required.'});const linkedCustomer=await customerSession(req);if(body.role==='wholesaler'){
+ if(!linkedCustomer)return json(res,401,{error:'Sign in or create an account before applying as a wholesale dealer.'});
+ body.email=linkedCustomer.email;
+ body.gstReference=String(body.gstReference||'').trim().toUpperCase();
+ if(!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(body.gstReference))return json(res,400,{error:'Enter a valid 15-character GSTIN.'});
+ if(typeof body.address!=='string'||body.address.trim().length<10||body.address.trim().length>500)return json(res,400,{error:'Enter a business address between 10 and 500 characters.'});
+ if(String(body.about||'').trim().length<10)return json(res,400,{error:'Add at least 10 characters about your business.'});
+ const existing=await findCustomerPartner(linkedCustomer.id,'wholesaler');
+ if(existing&&existing.requestKey!==body.requestKey)return json(res,409,{error:'You already have a wholesale application. Refresh the wholesale dashboard to view its status.'});
+ }
+ if(body.role==='supplier'&&body.facility){
+ if(!linkedCustomer)return json(res,401,{error:'Sign in or create an account before applying as a supplier.'});
+ body.email=linkedCustomer.email;
+ const existing=await findCustomerPartner(linkedCustomer.id,'supplier');
+ if(existing&&existing.requestKey!==body.requestKey)return json(res,409,{error:'You already have a supplier application. Refresh the vendor dashboard to view its status.'});
+ if(typeof body.address!=='string'||body.address.trim().length<10||body.address.trim().length>500)return json(res,400,{error:'Enter a business address between 10 and 500 characters.'});
+ }
+ const fields=partnerApplication(body);
+ if(body.role==='supplier'&&body.facility)fields.facility={...supplierFacility(body.facility),accreditationStatus:'Pending',accreditationNote:''};
+ if(body.role==='wholesaler'||body.role==='supplier'&&body.facility){
+ const ids=body.assetIds||[];
+ if(!Array.isArray(ids)||ids.length>6||new Set(ids).size!==ids.length)return json(res,400,{error:'Attach up to six distinct photos or documents.'});
+ const attachments=[];
+ for(const id of ids){const asset=typeof id==='string'&&/^[a-f0-9]{32}$/.test(id)?await findVendorAsset(id):null;
+ if(!asset||asset.purpose!=='wholesale-application'||asset.partnerId!==linkedCustomer.id)return json(res,400,{error:'Choose your own uploaded application files.'});
+ attachments.push(asset);
+ }
+ fields.attachments=wholesaleApplicationAttachments(attachments,linkedCustomer.id);
+ }
+ const accessHash=hash(body.accessKey),requestHash=hash(JSON.stringify({...fields,accessHash,customerId:linkedCustomer?.id||null}));const result=await registerPartner({id:'OM-PTN-'+randomBytes(6).toString('hex').toUpperCase(),...fields,...(linkedCustomer?{customerId:linkedCustomer.id}:{}),status:'Pending',version:0,createdAt:new Date().toISOString(),requestKey:body.requestKey,requestHash,accessHash});if(result.replayed&&result.record.requestHash!==requestHash)return json(res,409,{error:'This request key was already used for a different application.'});return json(res,result.replayed?200:201,{partner:publicPartner(result.record),message:'Application received. Keep your private access key to check progress. New submissions require admin approval.'})}catch(error){return json(res,error.status||(error.code||String(error.name).startsWith('Mongo')?503:400),{error:error.code||String(error.name).startsWith('Mongo')?'The request could not be confirmed. Retry the same request in a moment.':error.message})}
     }
     if(req.method==='POST'&&url.pathname==='/api/partners/login')return json(res,410,{error:'Private-key sign-in is no longer available. Sign in with your stakeholder email and password.'},{'Set-Cookie':sessionCookie('omart_partner','',0)});
     if(req.method==='POST'&&url.pathname==='/api/partners/logout'){const token=cookieToken(req,'omart_customer');if(token)customerSessions.delete(token);return json(res,200,{authenticated:false},{'Set-Cookie':[sessionCookie('omart_customer','',0),sessionCookie('omart_partner','',0)]})}
@@ -127,6 +189,23 @@ const server = createServer(async (req, res) => {
     if(req.method==='PUT'&&url.pathname==='/api/partners/supplier/profile'){try{const partner=await partnerSession(req,'supplier');if(!partner)return json(res,401,{error:'Vendor / Labs email/password sign-in required.'});const result=await updateSupplierFacility(partner.id,await readBody(req));return json(res,200,result)}catch(error){return json(res,error.status||(error.code?503:400),{error:error.code?'Facility details could not be saved.':error.message})}}
     if(req.method==='GET'&&url.pathname==='/api/partners/supplier/ledger'){const partner=await partnerSession(req,'supplier');if(!partner)return json(res,401,{error:'Vendor / Labs sign-in required.'});return json(res,200,await getSupplierLedger(partner.id))}
     const supplierAuditMatch=/^\/api\/admin\/partners\/([^/]+)\/accreditation$/.exec(url.pathname),supplierContractMatch=/^\/api\/admin\/partner-requests\/([^/]+)\/contract$/.exec(url.pathname);if(supplierAuditMatch||supplierContractMatch){if(!requireAdmin(req,res))return;if(req.method!=='PUT')return json(res,405,{error:'Method not allowed.'});try{const result=supplierAuditMatch?await updateSupplierFacility(decodeURIComponent(supplierAuditMatch[1]),await readBody(req),true):await updateSupplierContract(decodeURIComponent(supplierContractMatch[1]),await readBody(req));return json(res,result?200:404,result||{error:'Record not found.'})}catch(error){return json(res,error.status||(error.code?503:400),{error:error.code?'Supplier review could not be saved.':error.message})}}
+    const wholesaleAssetMatch=/^\/api\/partners\/wholesale\/assets(?:\/([a-f0-9]{32}))?$/.exec(url.pathname);
+    if(wholesaleAssetMatch){
+     const admin=getSession(req),account=await customerSession(req);
+     if(!admin&&!account)return json(res,401,{error:'Sign in to access application files.'});
+     if(wholesaleAssetMatch[1]){
+      if(!['GET','HEAD'].includes(req.method))return json(res,405,{error:'Method not allowed.'});
+      const asset=await findVendorAsset(wholesaleAssetMatch[1]);
+      if(!asset||asset.purpose!=='wholesale-application'||!admin&&asset.partnerId!==account.id)return json(res,404,{error:'File not found.'});
+      return await serveVendorAsset(req,res,root,asset);
+     }
+     if(req.method!=='POST')return json(res,405,{error:'Method not allowed.'});
+     if(!account)return json(res,401,{error:'Dealer account sign-in required.'});
+     const kind=url.searchParams.get('kind');
+     if(!['photo','document'].includes(kind))return json(res,400,{error:'Choose a photo or document.'});
+     if(!partnerRate(req,'wholesale-upload',20))return json(res,429,{error:'Too many uploads. Try again shortly.'});
+     let uploaded;try{uploaded=await uploadVendorAsset(req,root,account.id,kind);return json(res,201,await registerWholesaleAsset({...uploaded,purpose:'wholesale-application'}))}catch(error){if(uploaded)await deleteVendorFile(root,uploaded.filename);return json(res,error.status||400,{error:error.code?'Upload failed. Please retry.':error.message})}
+    }
     const vendorAssetMatch=/^\/api\/vendor-assets\/([a-f0-9]{32})$/.exec(url.pathname);
     if(vendorAssetMatch){
       if(!['GET','HEAD'].includes(req.method))return json(res,405,{error:'Method not allowed.'});
@@ -268,6 +347,7 @@ const server = createServer(async (req, res) => {
   }
 });
 await initializeDatabase(mongoDb,config.production&&process.env.OMART_SEED_DEMO!=='1'?[]:seedProducts);
+welcomeMailer.start();
 server.requestTimeout=30000;server.headersTimeout=15000;
 server.listen(port, () => console.log(`Omart is running at http://localhost:${port}`));
 
@@ -275,7 +355,7 @@ async function shutdown() {
   if(shuttingDown)return;shuttingDown=true;
   const force=setTimeout(()=>server.closeAllConnections(),15000);force.unref();
   await new Promise(resolve=>server.close(resolve));clearTimeout(force);
-  await drainWrites();if(mongoClient)await mongoClient.close();
+  await welcomeMailer.stop();await drainWrites();if(mongoClient)await mongoClient.close();
 }
 process.once('SIGINT', shutdown);
 process.once('SIGTERM', shutdown);

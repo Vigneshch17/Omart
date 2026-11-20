@@ -5,7 +5,7 @@ The main page and React storefront have **Login / Sign up** and a **Partner Cons
 ## Use it
 
 1. Run `npm run build`, then restart the backend with `npm start`.
-2. Choose Login / Sign up, then Create an account. Supply a name, email, mobile number and password of 12–128 characters. Registration signs you in.
+2. Choose Login / Sign up, then Create an account. Supply a name, email, mobile number and password of 12–128 characters. New registrations receive a six-digit email verification code. Verify the code, then log in. SMTP must be configured before new registrations are accepted.
 3. My account shows orders placed while signed in, first-order offer eligibility and only the business desks already linked to that account. Earlier guest orders remain available with their private tracking keys.
 4. Choose Wholesale partner / dealer or Vendor & labs in the Partner Console to open assigned access. Public stakeholder screens no longer offer Apply to partner, application forms or business-role choices during customer sign-up. Contact OMart for business access; use the assigned stakeholder email and password.
 5. Admin reviews applications under `/store/?admin=1` → Partners. Pending, declined or suspended applications cannot submit requests. Approved and credential-verified wholesalers submit volume-priced purchase orders; approved vendors/labs submit supply proposals and certificate references. Refresh the desk after a review.
@@ -21,7 +21,7 @@ Local storage mode uses snapshot version 3 in `data/store.json`, including custo
 
 Guest checkout remains available. The 5% welcome offer now requires an authenticated customer with no non-cancelled account or delivery-phone orders. Account history contains only orders explicitly created under that account; entering an existing customer's email/phone never claims their orders.
 
-Email/mobile verification, password reset, account recovery, certificate uploads and automatic certificate verification are not implemented. Administrator access continues to use the separate admin password. No payment integration has been added; wholesale quotes remain manual.
+Mobile verification, password reset, account recovery, certificate uploads and automatic certificate verification are not implemented. Administrator access continues to use the separate admin password. No payment integration has been added; wholesale quotes remain manual.
 
 ## API
 

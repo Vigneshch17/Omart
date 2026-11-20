@@ -14,6 +14,14 @@ async function start(){
  const root=resolve(import.meta.dirname,'..');Object.assign(process.env,renderDemoEnvironment(process.env,root));
  console.log('Starting temporary client demo. Accounts, orders and uploads may reset on Render.');
  await import('../server.mjs');
+ // Seed only the launcher's known .test demo identities; public signup still requires email verification.
+ const {findCustomerByEmail,registerCustomer}=await import('../database.mjs');
+ const {passwordHash}=await import('../customer-contract.mjs');
+ const {randomBytes}=await import('node:crypto');
+ for(const [alias,label,phone] of [['customer','Customer','9000000101'],['wholesale','Wholesale / Dealer','9000000102'],['vendor','Vendor / Labs','9000000104']]){
+  const email=alias+'.demo@omart.test';
+  if(!await findCustomerByEmail(email))await registerCustomer({id:'OM-CUS-'+randomBytes(6).toString('hex').toUpperCase(),name:'OMart Demo '+label,email,phone,passwordHash:await passwordHash(process.env.OMART_DEMO_PASSWORD),status:'Active',createdAt:new Date().toISOString(),demoAccount:true});
+ }
  const base='http://127.0.0.1:'+(process.env.PORT||3000);let ready=false;
  for(let attempt=0;attempt<20;attempt++){try{const response=await fetch(base+'/api/v1/health/ready',{signal:AbortSignal.timeout(1000)});if(response.ok){ready=true;break}}catch{}await new Promise(resolve=>setTimeout(resolve,250));}
  if(!ready)throw new Error('Demo server did not become ready.');

@@ -6,7 +6,7 @@
 .brand-mark-copy p{max-width:390px;color:#fff0d7;font-size:14px;line-height:1.8;margin:0 0 22px}
 .brand-mark-copy a{color:#ffe2aa;font-weight:700;font-size:12px;text-decoration:none}
 .brand-mark-copy a:hover{text-decoration:underline}
-.brand-mark-stage{position:relative;width:100%;height:340px;min-height:280px;overflow:hidden;touch-action:pan-y}
+.brand-mark-stage{position:relative;width:100%;height:340px;min-height:280px;overflow:hidden;touch-action:pan-y pinch-zoom}
 .brand-mark-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .brand-mark-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:opacity .4s ease}
 .brand-mark-stage.is-ready .brand-mark-poster{opacity:0}

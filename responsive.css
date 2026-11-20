@@ -1,4 +1,27 @@
 /* Shared responsive storefront rules, loaded after the original theme. */
+/* Keep the landing layout tied to the available width, including browser zoom. */
+.storefront .omart-hero-inner{width:100%;max-width:1320px;min-height:0;padding:clamp(32px,4vw,56px) clamp(16px,3vw,40px);grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(24px,3vw,40px)}
+.storefront .omart-hero-copy{width:100%;max-width:100%;container-type:inline-size}
+.storefront .omart-hero h1{font-size:clamp(38px,6.4vw,88px);font-size:clamp(32px,13cqi,88px);line-height:1.08;overflow-wrap:break-word;margin-bottom:24px}
+.storefront .omart-hero-copy>p{font-size:clamp(15px,1.4vw,18px);line-height:1.7}
+.storefront .omart-hero-visual{width:100%;max-width:440px;justify-self:center;margin:0 auto;padding:12px 16px 64px 24px}
+.storefront .omart-hero-photo-main{width:100%;border-radius:50% 50% 22px 22px}
+.storefront .omart-hero-photo-main img{display:block;width:100%;height:auto;aspect-ratio:auto;object-fit:contain}
+.storefront .omart-hero-photo-accent{left:0;bottom:28px;width:43%;max-width:180px;border-width:4px}
+.storefront .omart-hero-photo-note{right:16px;bottom:8px;max-width:calc(100% - 32px);text-align:right}
+.storefront .shop-head-inner{max-width:1320px;width:100%;flex-wrap:wrap}
+.storefront .shop-head-inner>.shop-actions{flex-wrap:wrap}
+@media(min-width:701px) and (max-width:1100px){
+ .storefront .omart-hero-inner{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+ .storefront .shop-head-inner>.shop-actions{flex:1 1 auto}
+}
+@media(max-width:700px){
+ .storefront .omart-hero-inner{display:flex;flex-direction:column;align-items:stretch;gap:24px;padding:32px 20px 20px}
+ .storefront .omart-hero h1{font-size:clamp(36px,11vw,68px);font-size:clamp(32px,13cqi,68px)}
+ .storefront .omart-hero-copy>p{max-width:100%}
+ .storefront .omart-hero-visual{max-width:360px;padding:10px 14px 60px 24px}
+ .storefront .omart-hero-photo-accent{max-width:145px}
+}
 .storefront{min-width:0}.storefront *{min-width:0}.storefront img,.storefront video{max-width:100%}.storefront .shop-head-inner,.storefront .shop-content,.storefront .footer-inner{width:100%}.storefront .shop-head-inner{column-gap:clamp(12px,2vw,28px)}.storefront .shop-head-inner>.shop-search{min-width:180px}.storefront .shop-head-inner>.shop-nav{flex-wrap:wrap;row-gap:8px}.storefront .shop-product-name,.storefront .shop-product-desc,.storefront .category-photo-copy h3{overflow-wrap:anywhere}.storefront .shop-product-bottom{gap:10px;flex-direction:row;flex-wrap:wrap}.storefront .shop-add{min-height:44px}.storefront .shop-grid{align-items:stretch}.storefront .shop-card{display:flex;flex-direction:column}.storefront .shop-product-info{display:flex;flex:1;flex-direction:column}.storefront .shop-product-bottom{margin-top:auto;padding-top:12px}.storefront .newsletter-form{max-width:100%;min-width:0}.storefront .newsletter-form input{min-width:0}.storefront [id]{scroll-margin-top:210px}.omart-mobile-nav{display:none}.omart-mobile-nav summary{list-style:none;cursor:pointer}.omart-mobile-nav summary::-webkit-details-marker{display:none}.omart-mobile-nav summary:focus-visible,.omart-mobile-nav a:focus-visible{outline:3px solid #c96328;outline-offset:3px}
 @media(min-width:1101px){.storefront .shop-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.storefront .shop-head-inner>.shop-search{flex:1 1 240px}}
 @media(min-width:701px) and (max-width:1100px){.storefront .shop-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.storefront .shop-head-inner>.shop-search{flex:1 1 180px;max-width:none}.storefront .shop-actions{flex-wrap:wrap;justify-content:flex-end}.storefront .shop-head-inner>.shop-nav{gap:12px 20px}.storefront .shop-product-bottom{align-items:stretch}.storefront .shop-add{flex:1 1 100%}}
@@ -27,4 +50,23 @@
  .storefront .omart-cart-drawer .bag-quantity{flex-wrap:wrap}
  .storefront .omart-cart-drawer .bag-quantity button{min-width:44px;min-height:44px;flex-shrink:0}
  .storefront .omart-cart-drawer .bag-head>button{min-width:44px;min-height:44px}
+}
+
+/* Category cards choose their column count from the space available. */
+.storefront .category-section{width:100%;container-type:inline-size}
+.storefront .category-heading{flex-wrap:wrap;gap:10px 24px}
+.storefront .category-heading p{max-width:100%;line-height:1.6}
+.storefront .category-photo-grid{width:100%;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:clamp(14px,2cqi,22px)}
+.storefront .category-photo-card,.storefront .category-enquiry{aspect-ratio:auto;height:clamp(220px,23cqi,280px);min-height:0;border-radius:clamp(18px,2cqi,25px)}
+.storefront .category-photo-copy{left:20px;right:64px;bottom:22px}
+.storefront .category-photo-copy h3,.storefront .category-enquiry-copy h3{font-size:clamp(24px,2.5cqi,30px);line-height:1.2;overflow-wrap:break-word}
+.storefront .category-photo-arrow{right:18px;bottom:22px;width:36px;height:36px;font-size:20px}
+.storefront .category-enquiry{padding:24px}
+.storefront .category-enquiry-copy p{font-size:13px;line-height:1.65}
+.storefront .category-enquiry-copy a{max-width:100%;white-space:normal;font-size:12px;padding:12px 18px;min-height:44px}
+@media(max-width:550px){
+ .storefront .category-heading{align-items:flex-start;flex-direction:column}
+ .storefront .category-photo-grid{grid-template-columns:minmax(0,1fr)}
+ .storefront .category-photo-card,.storefront .category-enquiry{aspect-ratio:auto;height:240px;min-height:0}
+ .storefront .category-photo-copy h3,.storefront .category-enquiry-copy h3{font-size:clamp(25px,7cqi,32px)}
 }

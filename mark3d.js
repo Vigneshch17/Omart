@@ -83,7 +83,31 @@ export async function createMark(container, opts = {}) {
   const ro = new ResizeObserver(resize); ro.observe(container); resize();
   const ptr = { x: 0, y: 0, tx: 0, ty: 0 };
   const onMove = (e) => { const r = container.getBoundingClientRect(); ptr.tx = ((e.clientX - r.left) / r.width - 0.5) * 2; ptr.ty = ((e.clientY - r.top) / r.height - 0.5) * 2; };
-  if (interactive && !coarse) addEventListener('pointermove', onMove, { passive: true });
+  // Touch drags stay on the model; vertical gestures remain native page scrolling.
+  let touchId = null, touchX = 0;
+  const onPointerDown = (e) => {
+    if (e.pointerType !== 'touch' || !e.isPrimary || touchId !== null) return;
+    touchId = e.pointerId; touchX = e.clientX;
+    container.setPointerCapture(e.pointerId);
+  };
+  const onTouchMove = (e) => {
+    if (e.pointerId !== touchId) return;
+    const width = container.clientWidth;
+    if (width) ptr.tx = Math.max(-3, Math.min(3, ptr.tx + (e.clientX - touchX) / width * 4));
+    touchX = e.clientX;
+  };
+  const onTouchEnd = (e) => {
+    if (e.pointerId !== touchId) return;
+    touchId = null;
+    if (container.hasPointerCapture(e.pointerId)) container.releasePointerCapture(e.pointerId);
+  };
+  const onMouseMove = (e) => { if (e.pointerType !== 'touch' && touchId === null) onMove(e); };
+  if (interactive) {
+    addEventListener('pointermove', onMouseMove, { passive: true });
+    container.addEventListener('pointerdown', onPointerDown, { passive: true });
+    container.addEventListener('pointermove', onTouchMove, { passive: true });
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) container.addEventListener(type, onTouchEnd);
+  }
   let target = 0, prog = 0, raf = 0, running = false; const clock = new THREE.Clock();
   const loop = () => {
     raf = requestAnimationFrame(loop); const t = clock.getElapsedTime();
@@ -105,7 +129,10 @@ export async function createMark(container, opts = {}) {
 
   return {
     setProgress(p) { target = Math.max(0, Math.min(1, p)); },
-    destroy() { io.disconnect(); ro.disconnect(); cancelAnimationFrame(raf); removeEventListener('pointermove', onMove);
+    destroy() { io.disconnect(); ro.disconnect(); cancelAnimationFrame(raf); removeEventListener('pointermove', onMouseMove);
+      container.removeEventListener('pointerdown', onPointerDown); container.removeEventListener('pointermove', onTouchMove);
+      for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) container.removeEventListener(type, onTouchEnd);
+      if (touchId !== null) onTouchEnd({pointerId:touchId});
       scene.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.matcap?.dispose(); o.material?.dispose(); }); renderer.dispose(); renderer.domElement.remove(); container.classList.remove('is-ready'); },
   };
 }

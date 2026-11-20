@@ -7,7 +7,7 @@ export function AuthProvider({children}){const [customer,setCustomer]=useState(n
  const refresh=useCallback(async()=>{try{const result=await customerRequest('session');apply(result.authenticated?result.customer:null)}catch(error){setError(error.message)}finally{setLoading(false)}},[apply]);
  useEffect(()=>{refresh();const visible=()=>{if(document.visibilityState==='visible')refresh()};window.addEventListener('focus',refresh);window.addEventListener('omart-customer-changed',refresh);window.addEventListener('storage',refresh);document.addEventListener('visibilitychange',visible);return()=>{window.removeEventListener('focus',refresh);window.removeEventListener('omart-customer-changed',refresh);window.removeEventListener('storage',refresh);document.removeEventListener('visibilitychange',visible)}},[refresh]);
  async function login(values){const result=await customerRequest('login',values);apply(result.customer);return result.customer}
- async function register(values){const result=await customerRequest('register',values);apply(result.customer);return result.customer}
+ async function register(values){return customerRequest('register',values)}
  async function logout(){await customerRequest('logout',{});apply(null)}
  const requireCustomer=useCallback(intent=>requireShoppingSession({check:()=>customerRequest('session'),apply,storage:(()=>{try{return sessionStorage}catch{return null}})(),redirect:url=>window.location.assign(url),intent,returnTo:window.location.pathname+window.location.search+window.location.hash}),[apply]);
  return <AuthContext.Provider value={{customer,loading,error,refresh,login,register,logout,requireCustomer}}>{children}</AuthContext.Provider>
