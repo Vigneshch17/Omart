@@ -345,7 +345,14 @@ const server = createServer(async (req, res) => {
     const publicFile=publicTypes.has(extname(file).toLowerCase())&&(dirname(file)===root||file===resolve(root,'frontend/dist/index.html')||['img','media','vendor','frontend/dist/assets'].some(dir=>file.startsWith(resolve(root,dir)+sep)));
     if (!file.startsWith(root + sep) || !publicFile) return json(res, 404, { error: 'Not found.' });
     if(/\.(mp4|webm)$/i.test(file))return await serveProductVideo(req,res,file);
-    const content = await readFile(file); res.writeHead(200, { 'Content-Type': mime[extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control':url.pathname.startsWith('/store/assets/')?'public, max-age=31536000, immutable':'no-cache', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin' });
+    let content;
+    try{content=await readFile(file)}catch(error){
+      // Existing public catalog photos are bundled for deployments without local uploads.
+      const photo=/^\/media\/products\/([a-f0-9]{32}\.webp)$/.exec(url.pathname);
+      if(error.code!=='ENOENT'||!photo)throw error;
+      content=await readFile(resolve(root,'img','uploaded-products',photo[1]));
+    }
+    res.writeHead(200, { 'Content-Type': mime[extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control':url.pathname.startsWith('/store/assets/')?'public, max-age=31536000, immutable':'no-cache', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin' });
     if (req.method === 'HEAD') return res.end(); res.end(content);
   } catch (error) {
     if (error.code === 'ENOENT') return json(res, 404, { error: 'Not found.' });
