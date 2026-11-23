@@ -11,6 +11,7 @@ export function validateProducts(list) {
     if (!p || typeof p !== 'object' || Array.isArray(p)) return prefix + 'invalid product.';
     for (const key of ['name','category','sku']) if (typeof p[key] !== 'string' || !p[key].trim()) return prefix + `${key} is required.`;
     for (const [key,max] of Object.entries(detailLimits)) if (p[key] !== undefined && (typeof p[key] !== 'string' || p[key].length > max)) return prefix + `${key} must be text of at most ${max} characters.`;
+    if (p.bestseller !== undefined && typeof p.bestseller !== 'boolean') return prefix + 'bestseller must be a checkbox value.';
     if (!numeric(p.id) || !Number.isSafeInteger(Number(p.id)) || Number(p.id) < 1 || ids.has(Number(p.id))) return prefix + 'ID must be a unique positive integer.';
     const sku = p.sku.trim().toLowerCase(); if (skus.has(sku)) return prefix + 'SKU is already in use.';
     ids.add(Number(p.id)); skus.add(sku);
@@ -20,14 +21,18 @@ export function validateProducts(list) {
     for (const key of ['quantity','lowStockThreshold']) if ((key === 'quantity' || p[key] !== undefined) && (!numeric(p[key]) || !Number.isSafeInteger(Number(p[key])) || Number(p[key]) < 0)) return prefix + `${key} must be a non-negative integer.`;
     if (!validDate(p.mfgDate) || !validDate(p.expDate) || p.mfgDate && p.expDate && p.expDate < p.mfgDate) return prefix + 'manufacturing and expiry dates are invalid.';
     if (p.videoUrl && !safeVideo(p.videoUrl)) return prefix + 'video must be an HTTP(S) MP4 or WebM URL or local path.';
+    if(p.imageUrls!==undefined&&(!Array.isArray(p.imageUrls)||p.imageUrls.length>3||p.imageUrls.some(url=>typeof url!=='string'||!url||url.length>1000||!validImage(url))||new Set([p.imageUrl,...p.imageUrls].filter(Boolean)).size>3))return prefix+'Choose at most 3 valid product images.';
     if (!validImage(p.imageUrl)) return prefix + 'image must use an HTTP(S) URL or relative path.';
   }
   return null;
 }
 export function normalizeProduct(item) {
   const p = {id:Number(item.id), name:item.name.trim(), category:item.category.trim(), sku:item.sku.trim(), quantity:Number(item.quantity), price:Number(item.price), mrp:Number(item.mrp ?? item.price), lowStockThreshold:Number(item.lowStockThreshold ?? 10)};
+  p.imageUrls = [...new Set([item.imageUrl,...(item.imageUrls||[])].filter(Boolean))];
+  p.imageUrl = p.imageUrls[0] || '';
+  p.bestseller = item.bestseller === true;
   if (item.discountPercent !== undefined) p.discountPercent = Number(item.discountPercent);
-  for (const key of Object.keys(detailLimits)) if (!['name','category','sku'].includes(key)) p[key] = item[key] || (key === 'emoji' ? '🌿' : '');
+  for (const key of Object.keys(detailLimits)) if (!['name','category','sku'].includes(key)) p[key] = (key === 'imageUrl' ? p.imageUrls[0] : item[key]) || (key === 'emoji' ? '🌿' : '');
   p.mfgDate = item.mfgDate || ''; p.expDate = item.expDate || '';
   return p;
 }

@@ -1,7 +1,7 @@
 import {verificationChallenge} from './email-verification.mjs';
 import {createWelcomeMailer} from './welcome-email.mjs';
 import {supplierFacility} from './supplier-contract.mjs';
-import {createStaffHandler} from './staff-api.mjs';
+import {createStaffHandler,uploadProductImage} from './staff-api.mjs';
 import {lookupPincode} from './pincode-lookup.mjs';
 import {requireVendor} from './vendor-product-contract.mjs';
 import {uploadVendorAsset,serveVendorAsset,deleteVendorFile} from './vendor-assets.mjs';
@@ -20,7 +20,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, resolve, sep, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MongoClient } from 'mongodb';
-import { initializeDatabase, renewEmailVerification, verifyCustomerEmail, claimWelcomeEmail, completeWelcomeEmail, getStaffCredentials, saveStaffCredential, getProducts, findCustomerCart, saveCustomerCart, setCartReminderConsent, getAbandonedCarts, getAbandonedCartView, updateAbandonedCart, getVendorProducts, saveVendorProduct, reviewVendorProduct, registerWholesaleAsset, registerVendorAsset, findVendorAsset, getPartnerMarginRules, savePartnerMarginRule, deletePartnerMarginRule, getPartnerCommission, getProductReviews, saveProductReview, getOrders, createOrder, replaceProducts, updateOrder, submitOrder, findOrder, hasCustomerOrder, catalogRevision, getAdminOverview, registerPartner, getPartners, getPartnerRequests, submitPartnerRequest, reviewPartnerRecord, storageReady, drainWrites, findCustomerByEmail, findCustomerById, registerCustomer, hasAccountOrder, customerPartners, findCustomerPartner, customerOrders, updateDealerProfile, getWholesaleLedger, updateSupplierFacility, getSupplierLedger, updateSupplierContract } from './database.mjs';
+import { initializeDatabase, renewEmailVerification, verifyCustomerEmail, claimWelcomeEmail, completeWelcomeEmail, getStaffCredentials, saveStaffCredential, getProducts, getPublicCatalog, findCustomerCart, saveCustomerCart, setCartReminderConsent, getAbandonedCarts, getAbandonedCartView, updateAbandonedCart, getVendorProducts, saveVendorProduct, reviewVendorProduct, registerWholesaleAsset, registerVendorAsset, findVendorAsset, getPartnerMarginRules, savePartnerMarginRule, deletePartnerMarginRule, getPartnerCommission, getProductReviews, saveProductReview, getOrders, createOrder, replaceProducts, updateOrder, submitOrder, findOrder, hasCustomerOrder, catalogRevision, getAdminOverview, registerPartner, getPartners, getPartnerRequests, submitPartnerRequest, reviewPartnerRecord, storageReady, drainWrites, findCustomerByEmail, findCustomerById, registerCustomer, hasAccountOrder, customerPartners, findCustomerPartner, customerOrders, updateDealerProfile, getWholesaleLedger, updateSupplierFacility, getSupplierLedger, updateSupplierContract } from './database.mjs';
 
 const root = resolve(fileURLToPath(new URL('.', import.meta.url)));
 // Load local secrets without requiring a third-party dotenv package.
@@ -248,7 +248,7 @@ const server = createServer(async (req, res) => {
       }
       return json(res,405,{error:'Method not allowed.'});
     }
-    if (req.method === 'GET' && url.pathname === '/api/products') return json(res, 200, await getProducts());
+    if (req.method === 'GET' && url.pathname === '/api/products') return json(res, 200, await getPublicCatalog());
     if (req.method === 'GET' && url.pathname === '/api/admin/session') return json(res, 200, { authenticated: getSession(req) });
     const pincodeMatch=/^\/api\/checkout\/pincode\/([^/]+)$/.exec(url.pathname);
     if(pincodeMatch){if(req.method!=='GET')return json(res,405,{error:'Method not allowed.'});if(!partnerRate(req,'pincode-lookup',60))return json(res,429,{error:'Too many PIN lookups. Enter your state and district manually or retry in a minute.'});try{return json(res,200,await lookupPincode(pincodeMatch[1]))}catch(error){return json(res,error.status||503,{error:error.message})}}
@@ -312,6 +312,12 @@ const server = createServer(async (req, res) => {
         if(req.method==='DELETE')return json(res,200,await deletePartnerMarginRule(await readBody(req)));
         return json(res,405,{error:'Method not allowed.'});
       }catch(error){return json(res,error.status||(error.code?503:400),{error:error.code?'Margin settings could not be saved. Please retry.':error.message})}
+    }
+    if(url.pathname==='/api/admin/product-images'){
+      if(!requireAdmin(req,res))return;
+      if(req.method!=='POST')return json(res,405,{error:'Method not allowed.'});
+      if(!partnerRate(req,'image-upload',10))return json(res,429,{error:'Too many uploads. Try again in a minute.'});
+      try{return json(res,201,await uploadProductImage(req,root))}catch(error){return json(res,error.status||400,{error:error.message})}
     }
     if(url.pathname==='/api/admin/product-videos'){
       if(!requireAdmin(req,res))return;

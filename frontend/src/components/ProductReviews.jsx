@@ -18,7 +18,7 @@ export default function ProductReviews({productId,offline=false}){
  async function submit(event){event.preventDefault();if(busy||offline||!loaded)return;setBusy(true);setError('');setNotice('');try{
   const newPhotos=await Promise.all(files.map(readPhoto));const saved=await request(productId,{rating:Number(rating),comment,photos,newPhotos});setPhotos(saved.photos||[]);setFiles([]);
   setData(previous=>{if(!previous)return previous;const mine=previous.mine?.id;return {...previous,mine:saved,reviews:[saved,...previous.reviews.filter(r=>r.id!==saved.id)].slice(0,50),count:previous.count+(mine?0:1),average:(previous.average*previous.count-(mine?previous.mine.rating:0)+saved.rating)/(previous.count+(mine?0:1))}});
-  setNotice('Your review has been saved.');
+  setNotice('Your review has been saved.');window.dispatchEvent(new Event('omart-catalog-updated'));
  }catch(error){setError(error.message)}finally{setBusy(false)}}
  return <section className="product-reviews spec-panel" aria-labelledby="reviewsTitle"><div className="eyebrow">FROM OUR CUSTOMERS</div><h2 id="reviewsTitle">Customer reviews</h2>
   {data&&<p className="review-summary">{data.count?`${data.average.toFixed(1)} / 5 · ${data.count} review${data.count===1?'':'s'}`:'No reviews yet. Be the first to share your experience.'}</p>}

@@ -8,11 +8,17 @@ import {canTransition} from './order-status.mjs';
 
 const fail=(message,status=400)=>Object.assign(new Error(message),{status});
 const equal=(a,b)=>timingSafeEqual(createHash('sha256').update(a).digest(),createHash('sha256').update(b).digest());
+export async function uploadProductImage(req,root){
+    if(!['image/jpeg','image/png','image/webp'].includes(String(req.headers['content-type']).split(';')[0]))throw fail('Choose a JPEG, PNG or WebP image.',415);
+    const chunks=[];let bytes=0;for await(const chunk of req.iterator({destroyOnReturn:false})){bytes+=chunk.length;if(bytes>10*1024*1024){req.resume();throw fail('Images must be 10 MB or smaller.',413)}chunks.push(chunk)}
+    let image;try{image=await sharp(Buffer.concat(chunks),{limitInputPixels:40000000}).rotate().resize({width:1800,height:1800,fit:'inside',withoutEnlargement:true}).webp({quality:88}).toBuffer()}catch{throw fail('This image could not be read. Choose a valid JPEG, PNG or WebP.')}
+    const name=randomBytes(16).toString('hex')+'.webp';await mkdir(join(root,'media','products'),{recursive:true});await writeFile(join(root,'media','products',name),image,{flag:'wx'});return {url:'/media/products/'+name};
+}
 export function mediaUpdate(products,id,body){
- if(!body||Object.keys(body).some(k=>!['imageUrl','videoUrl','revision'].includes(k)))throw fail('Only product image and video fields can be changed.');
+ if(!body||Object.keys(body).some(k=>!['imageUrl','imageUrls','videoUrl','revision'].includes(k)))throw fail('Only product image and video fields can be changed.');
  if(typeof body.revision!=='string'||!body.revision)throw fail('Refresh the catalog before saving.',409);
  if(!products.some(p=>String(p.id)===id))throw fail('Product not found.',404);
- const updated=products.map(p=>String(p.id)===id?{...p,...Object.fromEntries(['imageUrl','videoUrl'].filter(k=>Object.hasOwn(body,k)).map(k=>[k,body[k]]))}:p);
+ const updated=products.map(p=>String(p.id)===id?{...p,...Object.fromEntries(['imageUrl','imageUrls','videoUrl'].filter(k=>Object.hasOwn(body,k)).map(k=>[k,body[k]]))}:p);
  const error=validateProducts(updated);if(error)throw fail(error);return updated;
 }
 export function deliveryUpdate(order,body){
@@ -80,7 +86,7 @@ export function createStaffHandler({env,config,root,json,readBody,clientIp,getPr
     json(res,200,products,{'X-Catalog-Revision':catalogRevision(products)});return true;
    }
    if((path==='media/catalog'&&req.method==='POST')||(/^media\/catalog\/\d+$/.test(path)&&req.method==='PUT')){
-    const {product,revision}=await readBody(req);
+    const {product,revision,sourceProductId}=await readBody(req);
     if(!product||typeof product!=='object'||Array.isArray(product))throw fail('Product details are required.');
     if(typeof revision!=='string'||!revision)throw fail('Refresh the catalog before saving.',409);
     const products=await getProducts();
@@ -89,11 +95,27 @@ export function createStaffHandler({env,config,root,json,readBody,clientIp,getPr
      id=Date.now();
      while(products.some(item=>Number(item.id)===id))id++;
     }else if(!products.some(item=>Number(item.id)===id))throw fail('Product not found.',404);
-    const updated=req.method==='POST'?[...products,{...product,id}]:products.map(item=>Number(item.id)===id?{...item,...product,id}:item);
+    let catalog=products;
+    if(req.method==='POST'&&sourceProductId!==undefined){
+     const source=products.find(item=>Number(item.id)===Number(sourceProductId));
+     if(!source)throw fail('Original product not found.',404);
+     if(!String(product.packQuantity||'').trim())throw fail('Enter the new pack size.');
+     product.productGroup=source.productGroup||'packs-'+source.id;
+     catalog=products.map(item=>item.id===source.id?{...item,productGroup:product.productGroup}:item);
+    }
+    const updated=req.method==='POST'?[...catalog,{...product,id}]:catalog.map(item=>Number(item.id)===id?{...item,...product,id}:item);
     if(product.discountPercent===undefined)delete updated.find(item=>item.id===id).discountPercent;
     const error=validateProducts(updated);if(error)throw fail(error);
     await replaceProducts(updated,revision);
     json(res,req.method==='POST'?201:200,{id});return true;
+   }
+   if(/^media\/catalog\/\d+$/.test(path)&&req.method==='DELETE'){
+    const {revision}=await readBody(req);
+    if(typeof revision!=='string'||!revision)throw fail('Refresh the catalog before removing a product.',409);
+    const products=await getProducts(),id=Number(path.split('/')[2]);
+    if(!products.some(item=>Number(item.id)===id))throw fail('Product not found.',404);
+    await replaceProducts(products.filter(item=>Number(item.id)!==id),revision);
+    json(res,200,{removed:true,id});return true;
    }
    if(path==='media/products'&&req.method==='GET'){const products=await getProducts();json(res,200,products.map(({id,name,sku,imageUrl,videoUrl})=>({id,name,sku,imageUrl,videoUrl})),{'X-Catalog-Revision':catalogRevision(products)});return true}
    if(/^media\/products\/[^/]+$/.test(path)&&req.method==='PUT'){
@@ -102,10 +124,7 @@ export function createStaffHandler({env,config,root,json,readBody,clientIp,getPr
    if(['media/images','media/videos'].includes(path)&&req.method==='POST'){
     const now=Date.now();let rate=uploads.get(token);if(!rate||rate.until<now)rate={count:0,until:now+60000};if(++rate.count>10)throw fail('Too many uploads. Try again in a minute.',429);uploads.set(token,rate);
     if(path==='media/videos'){json(res,201,await uploadProductVideo(req,root));return true}
-    if(!['image/jpeg','image/png','image/webp'].includes(String(req.headers['content-type']).split(';')[0]))throw fail('Choose a JPEG, PNG or WebP image.',415);
-    const chunks=[];let bytes=0;for await(const chunk of req.iterator({destroyOnReturn:false})){bytes+=chunk.length;if(bytes>10*1024*1024){req.resume();throw fail('Images must be 10 MB or smaller.',413)}chunks.push(chunk)}
-    let image;try{image=await sharp(Buffer.concat(chunks),{limitInputPixels:40000000}).rotate().resize({width:1800,height:1800,fit:'inside',withoutEnlargement:true}).webp({quality:88}).toBuffer()}catch{throw fail('This image could not be read. Choose a valid JPEG, PNG or WebP.')}
-    const name=randomBytes(16).toString('hex')+'.webp';await mkdir(join(root,'media','products'),{recursive:true});await writeFile(join(root,'media','products',name),image,{flag:'wx'});json(res,201,{url:'/media/products/'+name});return true;
+    json(res,201,await uploadProductImage(req,root));return true;
    }
    throw fail('Staff operation not found.',404);
   }catch(error){json(res,error.status||(error.code?503:400),{error:error.code?'The operation could not be completed. Please retry.':error.message});return true}

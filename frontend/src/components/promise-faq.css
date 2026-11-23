@@ -1,0 +1,27 @@
+.promise-faq{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,4vw,56px);align-items:start;margin:48px 0 64px}
+.promise-panel{position:relative;isolation:isolate;overflow:hidden;border-radius:10px;background:radial-gradient(ellipse at top left,#236b50,transparent 65%),#0d503a;color:#f2d477;padding:30px 28px 36px;text-align:center}
+.promise-panel:before{content:'';position:absolute;inset:22px 16px 16px;border:1px solid #c7aa4e;border-radius:20px;z-index:-1;pointer-events:none}
+.promise-panel-brand{display:inline-block;background:#13583f;padding:0 16px;color:#fff8df;font-size:28px;font-weight:700;letter-spacing:.08em;line-height:1.2}
+.promise-panel-brand span{display:block;margin-top:6px;font-size:8px;letter-spacing:.22em;color:#f2d477}
+.promise-panel h2{font-size:clamp(24px,2.5vw,34px);font-weight:400;line-height:1.25;margin:32px 0;text-transform:uppercase;letter-spacing:.01em}
+.promise-benefits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 14px}
+.promise-icon{display:grid;place-items:center;width:68px;height:68px;margin:0 auto 12px;border-radius:50%;background:#f2d477;color:#12553d}
+.promise-icon svg{width:36px;height:36px}
+.promise-benefit h3{font-size:13px;line-height:1.35;margin:0 0 6px;color:#ffe5a0}
+.promise-benefit p{max-width:150px;margin:0 auto;color:#e4eddb;font-size:11px;line-height:1.5}
+.faq-panel h2{text-align:center;font-size:27px;font-weight:500;margin:0 0 18px;color:#25231f}
+.faq-item{border-top:1px solid #e8e5df}
+.faq-item:last-child{border-bottom:1px solid #e8e5df}
+.faq-item summary{display:flex;align-items:center;gap:12px;min-height:84px;padding:20px 12px;cursor:pointer;list-style:none;font-size:15px;line-height:1.6;color:#25231f}
+.faq-item summary::-webkit-details-marker{display:none}
+.faq-question-icon{display:grid;place-items:center;flex:none;width:17px;height:17px;border:1px solid currentColor;border-radius:50%;font-size:11px}
+.faq-item summary>svg{flex:none;width:22px;height:22px;margin-left:auto;transition:transform .2s}
+.faq-item[open] summary>svg{transform:rotate(180deg)}
+.faq-item>p{margin:0;padding:0 40px 22px;font-size:14px;line-height:1.8;color:#716657}
+.faq-contact{display:inline-block;margin-top:22px;color:#226346;font-size:13px;font-weight:600;line-height:1.6}
+.faq-item summary:focus-visible,.faq-contact:focus-visible{outline:3px solid #bd892d;outline-offset:3px}
+@media(max-width:760px){.promise-faq{grid-template-columns:minmax(0,1fr);gap:30px;margin:28px 0 40px}.promise-panel{padding:26px 22px 32px}.promise-panel h2{font-size:26px;margin:26px 0}.promise-benefits{gap:24px 10px}.promise-icon{width:58px;height:58px}.promise-icon svg{width:30px;height:30px}.promise-benefit h3{font-size:12px}.promise-benefit p{font-size:10px}.faq-item summary{min-height:72px;padding:18px 4px;font-size:14px;gap:10px}.faq-item>p{padding:0 30px 20px}.faq-panel h2{font-size:25px}}
+@media(prefers-reduced-motion:reduce){.faq-item summary>svg{transition:none}}
+
+.promise-panel-brand .promise-brand-logo{display:block;width:112px;height:112px;max-width:100%;object-fit:contain;margin:0 auto 10px;border-radius:12px;background:#fff}
+@media(max-width:760px){.promise-panel-brand .promise-brand-logo{width:88px;height:88px}}

@@ -1,0 +1,6 @@
+{
+  "method": "Built-in image_gen",
+  "prompt": "Premium photorealistic portrait 4:5 Indian pantry still life: millets, dals, chickpeas, ragi flour, almonds, cashews, dates, pumpkin and flax seeds, turmeric, chillies, star anise, jaggery, peanut chikki and rolled grain flakes. Ceramic and wooden bowls on warm sandstone and linen, terracotta backdrop, soft natural light. No text, labels, logos, packaging, honey, oils or cosmetics.",
+  "catalogSource": "Local live /api/v1/products",
+  "file": "updated-pantry-v2.webp"
+}

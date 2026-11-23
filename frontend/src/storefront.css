@@ -486,3 +486,97 @@
 .footer-social .footer-instagram{display:grid;flex:none;color:#fff;cursor:default}
 
 .footer-social a.footer-social-link{display:grid;place-items:center;flex:none;width:40px;height:40px;margin:0;color:#fff}.footer-social a.footer-social-link:focus-visible{outline:2px solid #efc789;outline-offset:3px}
+
+.category-photo-image{position:absolute;inset:0;width:100%;height:100%;display:grid;place-items:center;transition:transform .55s}
+.category-photo-image img{display:block;width:100%;height:100%;object-fit:cover}
+.category-photo-image.placeholder-art{background:linear-gradient(135deg,#e8d5ad,#a9b882);font-size:72px;padding-bottom:55px}
+.category-photo-card:hover .category-photo-image{transform:scale(1.045)}
+@media(prefers-reduced-motion:reduce){.category-photo-image{transition:none}}
+
+/* Centered photographic category tiles, matching the catalog reference. */
+.storefront .category-collection{background:#fff;padding:48px clamp(16px,3.5vw,48px) 56px;margin:28px 0 40px}
+.storefront .category-collection .category-heading{display:block;text-align:center;margin-bottom:48px}
+.storefront .category-collection .category-heading h2{margin:0;color:#111;font:700 clamp(32px,5cqi,64px)/1.15 'DM Sans',Arial,sans-serif;letter-spacing:-.035em}
+.storefront .category-collection .category-photo-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,3.5cqi,36px)}
+.storefront .category-collection .category-photo-card{height:auto;min-height:0;aspect-ratio:1;border-radius:clamp(18px,3cqi,32px);box-shadow:none;background:#a89476}
+.storefront .category-collection .category-photo-card:after{background:rgba(18,14,8,.3)}
+.storefront .category-collection .category-photo-visual{position:absolute;inset:0}
+.storefront .category-collection .category-photo-copy{inset:0;display:flex;align-items:center;justify-content:center;padding:22px;text-align:center}
+.storefront .category-collection .category-photo-copy h3{margin:0;color:#fff;font:700 clamp(22px,3.7cqi,44px)/1.6 'DM Sans',Arial,sans-serif;letter-spacing:-.025em;overflow-wrap:break-word;text-wrap:balance;text-shadow:0 2px 14px #0003}
+.storefront .category-collection .category-photo-image.placeholder-art{padding:0 0 45%;font-size:64px}
+@media(max-width:600px){
+ .storefront .category-collection{padding:28px 14px 32px;margin:18px 0 28px}
+ .storefront .category-collection .category-heading{margin-bottom:26px}
+ .storefront .category-collection .category-photo-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+ .storefront .category-collection .category-photo-copy{padding:12px}
+ .storefront .category-collection .category-photo-copy h3{font-size:clamp(18px,5cqi,28px);line-height:1.4}
+}
+
+/* Share the available width equally across every category in one row. */
+.storefront .category-collection .category-photo-grid{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:clamp(4px,1.2cqi,16px)}
+.storefront .category-collection .category-photo-card{container-type:inline-size;border-radius:clamp(8px,1.5vw,22px)}
+.storefront .category-collection .category-photo-copy{padding:6%;padding:6cqi}
+.storefront .category-collection .category-photo-copy h3{font-size:clamp(8px,13cqi,32px);line-height:1.3;overflow-wrap:anywhere}
+.storefront .category-collection .category-photo-image.placeholder-art{font-size:28cqi}
+
+.product-bestseller{display:inline-block;align-self:flex-start;width:fit-content;margin-bottom:10px;padding:6px 12px;border-radius:20px;background:#f3d483;color:#583810;font-size:12px;font-weight:700;line-height:1.4}
+
+/* Mobile category collection: three square tiles across, like the reference. */
+@media(max-width:700px){
+ .storefront .category-collection{padding:20px 8px 24px;margin:16px 0 24px}
+ .storefront .category-collection .category-heading{margin-bottom:24px;text-align:center}
+ .storefront .category-collection .category-heading h2{font-size:clamp(26px,7vw,40px);line-height:1.15}
+ .storefront .category-collection .category-photo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:row;grid-auto-columns:auto;gap:clamp(8px,3vw,18px);width:100%}
+ .storefront .category-collection .category-photo-card{width:100%;height:auto;aspect-ratio:1;min-width:0;min-height:0;border-radius:clamp(10px,3vw,20px)}
+ .storefront .category-collection .category-photo-copy{inset:0;padding:7cqi}
+ .storefront .category-collection .category-photo-copy h3{font-size:clamp(11px,13cqi,24px);line-height:1.3;letter-spacing:-.025em;overflow-wrap:normal;word-break:normal;hyphens:auto;text-wrap:balance}
+ .storefront .category-collection .category-photo-image img{width:100%;height:100%;object-fit:cover}
+}
+
+.admin-photo-list{display:flex;flex-wrap:wrap;gap:16px;margin:16px 0}.admin-photo-list>div{display:flex;flex-direction:column;gap:8px;width:150px}.admin-photo-thumb{width:100%;height:120px;overflow:hidden;border-radius:10px;background:#f6eddf}.admin-photo-thumb img{width:100%;height:100%;object-fit:cover}
+.product-media-switch{display:flex;flex-wrap:wrap;gap:10px}.product-media-switch button img{display:block;width:52px;height:52px;object-fit:cover;border-radius:5px;margin:0 auto 5px}
+
+.product-card-rating{display:flex;align-items:center;gap:6px;width:fit-content;margin:8px 0;color:#7b664d;font-size:12px;text-decoration:none}.product-card-rating strong{font-weight:600;color:#58432b}.rating-stars{position:relative;display:inline-block;white-space:nowrap;color:#d6cdbc;font-size:15px;letter-spacing:1px;line-height:1.2}.rating-stars-fill{position:absolute;left:0;top:0;overflow:hidden;color:#d89b24;white-space:nowrap}.product-card-unrated{display:block;color:#8b7c69;font-size:11px;margin:8px 0}.product-card-rating:focus-visible{outline:2px solid #bd892d;outline-offset:3px}
+
+/* Compact mobile landing; desktop keeps the existing layout. */
+.header-account-compact,.mobile-menu-accessible{display:none}
+@media(max-width:700px){
+ .storefront .shop-header{top:0;background:#fffaf1;box-shadow:0 3px 14px #5a35100a}
+ .storefront .shop-head-inner{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:10px 8px;padding:10px 14px 12px;align-items:center}
+ .storefront .shop-head-inner>.shop-brand{grid-column:1;grid-row:1;max-width:none;width:auto;gap:7px}
+ .storefront .shop-brand img{width:34px;height:34px}
+ .storefront .shop-brand strong{font-size:21px;line-height:1.1;letter-spacing:-.03em}
+ .storefront .shop-brand small{font-size:6px;letter-spacing:.03em;margin-top:4px}
+ .storefront .shop-head-inner>.shop-actions{display:contents}
+ .storefront .shop-actions .partner-console{display:none}
+ .storefront .shop-actions .account-header-link{grid-column:2;grid-row:1;min-width:44px;border:0;background:transparent;border-radius:8px}
+ .header-account-full{display:none}.header-account-compact{display:inline}
+ .storefront .shop-actions #cartBtn{grid-column:3;grid-row:1;border-radius:12px;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:4px}
+ .storefront .shop-actions .shop-action{font-size:11px!important;padding:9px 7px!important;min-height:44px}
+ .storefront .cart-count{min-width:18px;width:18px;height:18px;font-size:10px}
+ .storefront .shop-head-inner>.omart-mobile-nav{grid-column:4;grid-row:1;margin:0}
+ .storefront .omart-mobile-nav summary{display:grid;place-items:center;width:44px;height:44px;padding:0;font-size:21px;border-radius:12px}
+ .mobile-menu-label{display:none}.mobile-menu-accessible{display:block;position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .storefront .shop-head-inner>.shop-search{grid-column:1/-1;grid-row:2;margin:0;min-width:0;width:100%}
+ .storefront .shop-search input{min-height:42px;padding-top:9px;padding-bottom:9px;background:#fff;border-radius:12px;border:1px solid #e6d9c3;font-size:16px}
+ .storefront .omart-mobile-nav .omart-mobile-links{top:calc(100% + 2px);left:10px;right:10px;max-height:65dvh}
+ .storefront [id]{scroll-margin-top:132px}
+ .storefront .omart-hero-inner{padding:28px 20px 22px;gap:20px;min-height:0}
+ .storefront .omart-hero-eyebrow{font-size:8px;letter-spacing:.12em;line-height:1.5;margin-bottom:14px;gap:7px}
+ .storefront .omart-hero h1{font-size:clamp(32px,9vw,48px);line-height:1.12;letter-spacing:-.035em;margin:0 0 16px;overflow:visible}
+ .storefront .omart-hero h1 span{display:inline}
+ .storefront .omart-hero h1 span:after{content:' '}
+ .storefront .omart-hero h1 em{display:block}
+ .storefront .omart-hero-copy>p{font-size:14px;line-height:1.65;margin:0 0 20px;max-width:100%}
+ .storefront .omart-hero-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+ .storefront .omart-hero-actions a{min-height:46px;padding:11px 10px;font-size:11px;gap:7px;border-radius:12px;line-height:1.4;text-align:center}
+ .storefront .omart-hero-notes{gap:6px 14px;font-size:10px;line-height:1.6;margin:16px 0 0;max-width:100%}
+ .storefront .omart-hero-visual{width:100%;max-width:none;min-width:0;padding:0 0 20px;margin:0;align-self:stretch}
+ .storefront .omart-hero-visual:before{inset:10% -3% 15%;opacity:.5}
+ .storefront .omart-hero-photo-main{transform:none;border-radius:24px;box-shadow:0 12px 30px #52240f24}
+ .storefront .omart-hero-photo-main img{display:block;width:100%;max-width:100%;height:auto;aspect-ratio:4/5;object-fit:contain;object-position:center}
+ .storefront .omart-hero-photo-main figcaption{font-size:8px;padding:25px 12px 12px;letter-spacing:.16em}
+ .storefront .omart-hero-photo-note{right:0;bottom:0;font-size:8px;text-align:center;max-width:100%;width:100%}
+ .storefront .omart-hero-ribbon{gap:7px 12px;padding:11px 16px;font-size:9px}
+}
+@media(max-width:359px){.storefront .shop-head-inner{padding-left:10px;padding-right:10px;column-gap:5px}.storefront .shop-brand strong{font-size:18px}.storefront .shop-brand small{display:none}.storefront .shop-brand img{width:29px;height:29px}.storefront .omart-hero-inner{padding-left:16px;padding-right:16px}.storefront .omart-hero-actions a{font-size:10px}}

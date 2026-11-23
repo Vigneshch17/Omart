@@ -1,2 +1,25 @@
-const categories=[['Honey & pantry','Pantry','honey'],['Oils & ghee','Oils & Ghee','coconut-oil'],['Spices & masalas','Spices','turmeric'],['Natural care','Natural Care','soap'],['Healthy snacks','Snacks','jackfruit-chips']];
-export default function CategoryGrid({products}){return <section className="category-section" aria-labelledby="categoryTitle"><div className="category-heading"><div><div className="shop-eyebrow">Explore the collection</div><h2 id="categoryTitle">Shop by category</h2></div><p>Wholesome picks for every part of your day.</p></div><div className="category-grid category-photo-grid">{categories.map(([title,category,image])=>{const count=products.filter(p=>p.category===category).length;return <a key={category} className="category-photo-card" href="#shop" data-shop-category={category}><img src={'/img/products/'+image+'-v1.png'} alt="" loading="lazy"/><div className="category-photo-copy"><h3>{title}</h3><span>{count} product{count===1?'':'s'}</span></div><span className="category-photo-arrow" aria-hidden="true">→</span></a>})}<article className="category-enquiry"><img className="category-enquiry-mark" src="/img/mark.svg" alt="" aria-hidden="true"/><div className="category-enquiry-copy"><h3>Looking for something else?</h3><p>Seeds, millets, rice, pulses: ask us what’s in this week.</p><a href="https://wa.me/917672000284" target="_blank" rel="noopener noreferrer">Ask on WhatsApp ↗</a></div></article></div></section>}
+import ProductImage from './ProductImage';
+import {safeImage} from '../api/catalog';
+
+export default function CategoryGrid({products}) {
+ const categories = new Map();
+ for (const product of products) {
+  if (!product.category) continue;
+  const current = categories.get(product.category);
+  if (!current || (!safeImage(current.imageUrl) && safeImage(product.imageUrl))) {
+   categories.set(product.category, product);
+  }
+ }
+
+ return <section className="category-section category-collection" aria-labelledby="categoryTitle">
+  <div className="category-heading">
+   <h2 id="categoryTitle">Shop by category</h2>
+  </div>
+  <div className="category-grid category-photo-grid">
+   {[...categories].map(([category, product]) => <a key={category} className="category-photo-card" href="#shop" data-shop-category={category}>
+    <div aria-hidden="true" className="category-photo-visual"><ProductImage className="category-photo-image" product={product}/></div>
+    <div className="category-photo-copy"><h3>{category}</h3></div>
+   </a>)}
+  </div>
+ </section>;
+}

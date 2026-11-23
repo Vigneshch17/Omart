@@ -13,6 +13,19 @@ test('staff endpoints require authentication and separate role credentials',asyn
 test('media staff cannot access deliveries; delivery projection shows confirmed payment details without tracking secrets',async()=>{const {request,login}=fixture();const media=await login('media');assert.equal((await request('delivery/orders',{cookie:media})).status,403);const delivery=await login('delivery');const res=await request('delivery/orders',{cookie:delivery});assert.equal(res.status,200);assert.equal(res.data[0].customer.name,'Buyer');assert.ok(!JSON.stringify(res.data).includes('private'));assert.equal(res.data[0].total,999);assert.equal(res.data[0].paymentStatus,'Paid')});
 test('delivery staff advances statuses while preserving payment and requiring a version',async()=>{const {request,login,calls}=fixture(),cookie=await login('delivery');assert.equal((await request('delivery/orders/ORDER1',{method:'PUT',cookie,body:{status:'Shipped',expectedVersion:2}})).status,200);assert.deepEqual(calls[0],['ORDER1','Shipped','Paid',2]);for(const body of [{status:'Delivered',expectedVersion:2},{status:'Cancelled',expectedVersion:2},{status:'Shipped',expectedVersion:2,paymentStatus:'Refunded'},{status:'Shipped'}])assert.notEqual((await request('delivery/orders/ORDER1',{method:'PUT',cookie,body})).status,200)});
 test('media writes cannot change price, stock, identity or omit catalog revision',async()=>{const {request,login,calls}=fixture(),cookie=await login('media');const res=await request('media/products/1',{method:'PUT',cookie,body:{imageUrl:'/media/new.webp',videoUrl:'/media/new.mp4',revision:'revision1'}});assert.equal(res.status,200);assert.equal(calls[0][0][0].price,399);assert.equal(calls[0][0][0].quantity,3);assert.equal(calls[0][1],'revision1');for(const body of [{imageUrl:'javascript:alert(1)',revision:'revision1'},{price:1,revision:'revision1'},{quantity:100,revision:'revision1'},{imageUrl:'/new.png'}])assert.notEqual((await request('media/products/1',{method:'PUT',cookie,body})).status,200)});
+test('media manager removes catalog products with revision and role protection',async()=>{
+ const {request,login,calls}=fixture(),cookie=await login('media');
+ assert.equal((await request('media/catalog/1',{method:'DELETE'})).status,401);
+ assert.equal((await request('media/catalog/1',{method:'DELETE',cookie,body:{}})).status,409);
+ assert.equal((await request('media/catalog/999',{method:'DELETE',cookie,body:{revision:'revision1'}})).status,404);
+ const delivery=await login('delivery');
+ assert.equal((await request('media/catalog/1',{method:'DELETE',cookie:delivery,body:{revision:'revision1'}})).status,403);
+ assert.equal(calls.length,0);
+ const result=await request('media/catalog/1',{method:'DELETE',cookie,body:{revision:'revision1'}});
+ assert.equal(result.status,200);
+ assert.deepEqual(result.data,{removed:true,id:1});
+ assert.deepEqual(calls,[[[],'revision1']]);
+});
 test('staff login throttles repeated failures',async()=>{const {request}=fixture();for(let i=0;i<5;i++)assert.equal((await request('login',{method:'POST',body:{role:'media',password:'wrong'}})).status,401);assert.equal((await request('login',{method:'POST',body:{role:'media',password:'media-secret-456'}})).status,429)});
 test('media and delivery validation preserve unrelated state and reject unknown records',()=>{const updated=mediaUpdate([product],'1',{imageUrl:'',revision:'r'});assert.equal(updated[0].imageUrl,'');assert.equal(updated[0].sku,product.sku);assert.throws(()=>mediaUpdate([product],'2',{revision:'r'}),e=>e.status===404);assert.throws(()=>deliveryUpdate({id:'O',status:'Delivered'},{status:'Shipped',expectedVersion:0}));});
 test('media manager can view, add and edit catalog products with revision checks',async()=>{

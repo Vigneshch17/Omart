@@ -39,10 +39,25 @@ export default function StaffCatalog({request,onExpired}){
    const products=prepareCatalog(draft.values,draft.original,catalog.data);
    const product=draft.original?products.find(item=>item.id===draft.original.id):products.at(-1);
    const path=draft.original?'media/catalog/'+draft.original.id:'media/catalog';
-   await request(path,{method:draft.original?'PUT':'POST',body:JSON.stringify({product,revision:draft.revision})});
+   await request(path,{method:draft.original?'PUT':'POST',body:JSON.stringify({product,revision:draft.revision,sourceProductId:draft.values.packSourceId})});
    try{localStorage.setItem('omart-catalog-updated',String(Date.now()))}catch{}
+   window.dispatchEvent(new Event('omart-catalog-updated'))
    setDraft(null);
    setNotice('Product saved.');
+   await load();
+  }catch(error){handleError(error)}
+  finally{setBusy(false)}
+ }
+ async function remove(product){
+  if(!window.confirm(`Remove “${product.name}” from the catalog? This removes it from the storefront.`))return;
+  setBusy(true);
+  setError('');
+  setNotice('');
+  try{
+   await request('media/catalog/'+product.id,{method:'DELETE',body:JSON.stringify({revision:catalog.revision})});
+   try{localStorage.setItem('omart-catalog-updated',String(Date.now()))}catch{}
+   window.dispatchEvent(new Event('omart-catalog-updated'))
+   setNotice('Product removed.');
    await load();
   }catch(error){handleError(error)}
   finally{setBusy(false)}
@@ -82,11 +97,12 @@ export default function StaffCatalog({request,onExpired}){
     <p>{money(product.price)} · {product.quantity} in stock</p>
     <div className="admin-row-actions">
      <button disabled={busy} onClick={()=>edit(product)}>Edit product</button>
+     <button disabled={busy||!catalog.revision} onClick={()=>remove(product)} aria-label={'Remove '+product.name}>Remove product</button>
      <a href={productHref(product.id)} target="_blank" rel="noopener noreferrer">View in store ↗</a>
     </div>
    </article>)}
    {!busy&&!shown.length&&<p className="admin-empty">No matching products.</p>}
   </div>
-  {draft&&<AdminProductForm draft={draft} setDraft={setDraft} onSave={save} onClose={()=>{setDraft(null);setError('')}} error={error} busy={busy} videoEndpoint="/api/v1/staff/media/videos"/>}
+  {draft&&<AdminProductForm draft={draft} setDraft={setDraft} onSave={save} onClose={()=>{setDraft(null);setError('')}} error={error} busy={busy} imageEndpoint="/api/v1/staff/media/images" videoEndpoint="/api/v1/staff/media/videos"/>}
  </section>;
 }

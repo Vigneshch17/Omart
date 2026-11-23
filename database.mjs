@@ -159,6 +159,12 @@ export async function hasDeliveredProduct(customerId,productId){
  if(!customerId)return false;
  return orders?Boolean(await orders.findOne({customerId,status:'Delivered','items.id':productId},{projection:{id:1}})):localOrders.some(order=>order.customerId===customerId&&order.status==='Delivered'&&order.items.some(item=>Number(item.id)===productId));
 }
+export async function getPublicCatalog(){
+ const catalog=await getProducts();
+ const summaries=reviews?await reviews.aggregate([{$group:{_id:'$productId',reviewCount:{$sum:1},averageRating:{$avg:'$rating'}}}]).toArray():[...localReviews.reduce((groups,review)=>{const row=groups.get(review.productId)||{_id:review.productId,reviewCount:0,total:0};row.reviewCount++;row.total+=review.rating;groups.set(review.productId,row);return groups},new Map()).values()].map(row=>({...row,averageRating:row.total/row.reviewCount}));
+ const byId=new Map(summaries.map(row=>[row._id,row]));
+ return catalog.map(product=>({...product,reviewCount:byId.get(product.id)?.reviewCount||0,averageRating:byId.get(product.id)?.averageRating||0}));
+}
 export async function getProductReviews(productId,customerId){
  const list=reviews?await reviews.find({productId},{projection:{_id:0}}).sort({updatedAt:-1}).toArray():localReviews.filter(r=>r.productId===productId).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
  const mine=customerId&&list.find(r=>r.customerId===customerId);
