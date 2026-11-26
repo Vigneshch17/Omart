@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import {resendSettings,createResendTransport} from './resend-mail.mjs';
 
 const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function welcomeTemplate(customer,origin){
@@ -21,8 +22,10 @@ export function smtpSettings(env){
  if(/[\r\n]/.test(env.OMART_MAIL_FROM)||env.OMART_MAIL_REPLY_TO&&/[\r\n]/.test(env.OMART_MAIL_REPLY_TO))throw new Error('Invalid email sender settings.');
  return {origin:origin.origin,from:env.OMART_MAIL_FROM,replyTo:env.OMART_MAIL_REPLY_TO||undefined,transport:{host:env.OMART_SMTP_HOST,port,secure:port===465,requireTLS:port!==465,auth:{user:env.OMART_SMTP_USER,pass:env.OMART_SMTP_PASSWORD},connectionTimeout:10000,greetingTimeout:10000,socketTimeout:15000,dnsTimeout:10000,disableFileAccess:true,disableUrlAccess:true}};
 }
-export function createWelcomeMailer({env,claim,complete,createTransport=nodemailer.createTransport,logger=console}){
- const settings=smtpSettings(env),transport=settings?createTransport(settings.transport):null;
+export function createWelcomeMailer({env,claim,complete,createTransport=nodemailer.createTransport,fetchImpl=fetch,logger=console}){
+ const provider=env.OMART_EMAIL_PROVIDER||'smtp';
+ if(!['smtp','resend'].includes(provider))throw new Error('OMART_EMAIL_PROVIDER must be smtp or resend.');
+ const settings=provider==='resend'?resendSettings(env):smtpSettings(env),transport=settings?(provider==='resend'?createResendTransport(settings,fetchImpl):createTransport(settings.transport)):null;
  let running=null,stopped=false,timer=null;
  async function deliver(){
   for(let i=0;i<10&&!stopped;i++){
@@ -32,5 +35,5 @@ export function createWelcomeMailer({env,claim,complete,createTransport=nodemail
   }
  }
  function wake(){if(!transport||stopped)return Promise.resolve();if(!running)running=deliver().catch(()=>logger.warn('Welcome email queue unavailable; will retry.')).finally(()=>{running=null});return running}
- return {enabled:Boolean(transport),wake,async sendVerification(customer,code){if(!transport)throw new Error('SMTP unavailable');const result=await transport.sendMail({from:settings.from,replyTo:settings.replyTo,...verificationTemplate(customer,code)});if(!result.accepted?.length)throw new Error('Recipient not accepted')},start(){if(!transport){logger.warn('Email verification requires SMTP configuration.');return}timer=setInterval(wake,30000);timer.unref?.();void wake()},async stop(){stopped=true;clearInterval(timer);await running;transport?.close?.()}};
+ return {enabled:Boolean(transport),wake,async sendVerification(customer,code){if(!transport)throw new Error('Email transport unavailable');const result=await transport.sendMail({from:settings.from,replyTo:settings.replyTo,...verificationTemplate(customer,code)});if(!result.accepted?.length)throw new Error('Recipient not accepted')},start(){if(!transport){logger.warn('Email verification requires email provider configuration.');return}timer=setInterval(wake,30000);timer.unref?.();void wake()},async stop(){stopped=true;clearInterval(timer);await running;transport?.close?.()}};
 }

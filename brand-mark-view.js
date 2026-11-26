@@ -21,7 +21,7 @@ export function mountBrandMark(stage) {
         if (destroyed) return;
         const created = await createMark(stage, {
           svg, colors:['#f3ecdc', '#d9a85c'], depth:0.26, bevel:0.028,
-          dust:!matchMedia('(pointer: coarse)').matches, idle:true, interactive:true
+          dust:!matchMedia('(pointer: coarse)').matches, idle:false, interactive:true, progressRotation:false
         });
         if (destroyed) { created?.destroy(); return; }
         model = created;

@@ -580,3 +580,14 @@
  .storefront .omart-hero-ribbon{gap:7px 12px;padding:11px 16px;font-size:9px}
 }
 @media(max-width:359px){.storefront .shop-head-inner{padding-left:10px;padding-right:10px;column-gap:5px}.storefront .shop-brand strong{font-size:18px}.storefront .shop-brand small{display:none}.storefront .shop-brand img{width:29px;height:29px}.storefront .omart-hero-inner{padding-left:16px;padding-right:16px}.storefront .omart-hero-actions a{font-size:10px}}
+
+.skip-to-content{position:fixed;top:8px;left:8px;z-index:10000;transform:translateY(-180%);padding:12px 18px;background:#fff;color:#754022;border:2px solid #a54519;border-radius:6px;font:600 16px system-ui}.skip-to-content:focus{transform:translateY(0);outline:3px solid #c96328;outline-offset:3px}
+
+.footer-brand .footer-address{max-width:350px;margin:16px 0;font-style:normal;font-size:13px;line-height:1.8;color:#d9c5b5;overflow-wrap:break-word}
+
+/* Full-width signature above the legal row, with room for every letter. */
+.storefront .footer-wordmark{width:100%;max-width:none;margin:18px auto 0;padding:0;overflow:visible;line-height:0;-webkit-text-stroke:0;letter-spacing:normal}
+.storefront .footer-wordmark svg{display:block;width:100%;height:auto;overflow:visible}
+.storefront .footer-wordmark text{font-family:'Playfair Display',Georgia,serif;font-size:160px;font-weight:500;fill:none;stroke:#e6b77555;stroke-width:1;vector-effect:non-scaling-stroke}
+.storefront .shop-footer .footer-bottom{margin-top:8px;padding-top:14px;padding-bottom:18px}
+@media(max-width:700px){.storefront .footer-wordmark{margin-top:18px}.storefront .footer-wordmark text{stroke:#e6b77577;stroke-width:.7}.storefront .shop-footer .footer-bottom{margin-top:10px}}

@@ -23,5 +23,5 @@
 @media(max-width:760px){.promise-faq{grid-template-columns:minmax(0,1fr);gap:30px;margin:28px 0 40px}.promise-panel{padding:26px 22px 32px}.promise-panel h2{font-size:26px;margin:26px 0}.promise-benefits{gap:24px 10px}.promise-icon{width:58px;height:58px}.promise-icon svg{width:30px;height:30px}.promise-benefit h3{font-size:12px}.promise-benefit p{font-size:10px}.faq-item summary{min-height:72px;padding:18px 4px;font-size:14px;gap:10px}.faq-item>p{padding:0 30px 20px}.faq-panel h2{font-size:25px}}
 @media(prefers-reduced-motion:reduce){.faq-item summary>svg{transition:none}}
 
-.promise-panel-brand .promise-brand-logo{display:block;width:112px;height:112px;max-width:100%;object-fit:contain;margin:0 auto 10px;border-radius:12px;background:#fff}
-@media(max-width:760px){.promise-panel-brand .promise-brand-logo{width:88px;height:88px}}
+.promise-panel-brand .promise-brand-logo{display:block;width:112px;height:auto;aspect-ratio:1080/956;max-width:100%;object-fit:cover;margin:0 auto 10px;border-radius:12px;background:transparent}
+@media(max-width:760px){.promise-panel-brand .promise-brand-logo{width:88px;height:auto}}

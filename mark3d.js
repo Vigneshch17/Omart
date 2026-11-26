@@ -82,7 +82,7 @@ export async function createMark(container, opts = {}) {
     renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
   const ro = new ResizeObserver(resize); ro.observe(container); resize();
   const ptr = { x: 0, y: 0, tx: 0, ty: 0 };
-  const onMove = (e) => { const r = container.getBoundingClientRect(); ptr.tx = ((e.clientX - r.left) / r.width - 0.5) * 2; ptr.ty = ((e.clientY - r.top) / r.height - 0.5) * 2; };
+  const onMove = (e) => { const r = container.getBoundingClientRect(); if(!r.width||!r.height)return; ptr.tx = Math.max(-3,Math.min(3,((e.clientX - r.left) / r.width - 0.5) * 2)); ptr.ty = Math.max(-1,Math.min(1,((e.clientY - r.top) / r.height - 0.5) * 2)); };
   // Touch drags stay on the model; vertical gestures remain native page scrolling.
   let touchId = null, touchX = 0;
   const onPointerDown = (e) => {
@@ -93,7 +93,7 @@ export async function createMark(container, opts = {}) {
   const onTouchMove = (e) => {
     if (e.pointerId !== touchId) return;
     const width = container.clientWidth;
-    if (width) ptr.tx = Math.max(-3, Math.min(3, ptr.tx + (e.clientX - touchX) / width * 4));
+    if (width) ptr.tx = Math.max(-3, Math.min(3, ptr.tx + (e.clientX - touchX) / width * 8));
     touchX = e.clientX;
   };
   const onTouchEnd = (e) => {
@@ -103,7 +103,7 @@ export async function createMark(container, opts = {}) {
   };
   const onMouseMove = (e) => { if (e.pointerType !== 'touch' && touchId === null) onMove(e); };
   if (interactive) {
-    addEventListener('pointermove', onMouseMove, { passive: true });
+    window.addEventListener('pointermove', onMouseMove, { passive: true });
     container.addEventListener('pointerdown', onPointerDown, { passive: true });
     container.addEventListener('pointermove', onTouchMove, { passive: true });
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) container.addEventListener(type, onTouchEnd);
@@ -111,12 +111,12 @@ export async function createMark(container, opts = {}) {
   let target = 0, prog = 0, raf = 0, running = false; const clock = new THREE.Clock();
   const loop = () => {
     raf = requestAnimationFrame(loop); const t = clock.getElapsedTime();
-    ptr.x += (ptr.tx - ptr.x) * 0.06; ptr.y += (ptr.ty - ptr.y) * 0.06; prog += (target - prog) * 0.08;
+    ptr.x += (ptr.tx - ptr.x) * 0.12; ptr.y += (ptr.ty - ptr.y) * 0.12; prog += (target - prog) * 0.08;
     const sway = idle ? Math.sin(t * 0.55) * 0.32 : 0;
-    pivot.rotation.y = sway + ptr.x * 0.35 + (progressRotation ? (1 - prog) * -1.9 + prog * 0.25 : 0);   // turns to face you as you scroll
-    pivot.rotation.x = ptr.y * 0.2 + Math.sin(t * 0.8) * 0.04;
+    pivot.rotation.y = sway + ptr.x * 0.55 + (progressRotation ? (1 - prog) * -1.9 + prog * 0.25 : 0);   // turns to face you as you scroll
+    pivot.rotation.x = ptr.y * 0.25 + (idle ? Math.sin(t * 0.8) * 0.04 : 0);
     pivot.rotation.z = progressRotation ? (1 - prog) * 0.25 : 0;
-    pivot.position.y = Math.sin(t * 1.1) * 0.06;
+    pivot.position.y = idle ? Math.sin(t * 1.1) * 0.06 : 0;
     if (points) { points.rotation.y = t * 0.04 + prog * 0.6; points.position.y = Math.sin(t * 0.3) * 0.1; }
     renderer.render(scene, camera);
   };
@@ -129,7 +129,7 @@ export async function createMark(container, opts = {}) {
 
   return {
     setProgress(p) { target = Math.max(0, Math.min(1, p)); },
-    destroy() { io.disconnect(); ro.disconnect(); cancelAnimationFrame(raf); removeEventListener('pointermove', onMouseMove);
+    destroy() { io.disconnect(); ro.disconnect(); cancelAnimationFrame(raf); window.removeEventListener('pointermove', onMouseMove);
       container.removeEventListener('pointerdown', onPointerDown); container.removeEventListener('pointermove', onTouchMove);
       for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) container.removeEventListener(type, onTouchEnd);
       if (touchId !== null) onTouchEnd({pointerId:touchId});

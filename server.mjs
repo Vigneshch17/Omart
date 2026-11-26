@@ -1,4 +1,5 @@
 import {verificationChallenge} from './email-verification.mjs';
+import {sitemap,sendNotFound} from './public-pages.mjs';
 import {createWelcomeMailer} from './welcome-email.mjs';
 import {supplierFacility} from './supplier-contract.mjs';
 import {createStaffHandler,uploadProductImage} from './staff-api.mjs';
@@ -102,6 +103,7 @@ const staffHandler=createStaffHandler({env:process.env,config,root,json,readBody
 const welcomeMailer=createWelcomeMailer({env:process.env,claim:claimWelcomeEmail,complete:completeWelcomeEmail});
 const server = createServer(async (req, res) => {
   res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('X-Frame-Options','DENY');res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
+  if(process.env.OMART_NOINDEX==='1')res.setHeader('X-Robots-Tag','noindex, nofollow');
   try {
     if(shuttingDown)return json(res,503,{error:'Server is restarting. Retry the same request shortly.'});
     if(!allowsMutation(req,config))return json(res,403,{error:'Requests must come from the configured OMart origin.'});
@@ -335,6 +337,15 @@ const server = createServer(async (req, res) => {
       return json(res, 405, { error: 'Method not allowed.' });
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') return json(res, 404, { error: 'Not found.' });
+    if(url.pathname==='/robots.txt'){
+      const body='User-agent: *\n'+(process.env.OMART_NOINDEX==='1'?'Disallow: /\n':'Allow: /\n')+(config.origin?'Sitemap: '+new URL('/sitemap.xml',config.origin).href+'\n':'');
+      res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-cache'});return res.end(req.method==='HEAD'?undefined:body);
+    }
+    if(url.pathname==='/sitemap.xml'){
+      if(!config.origin)return json(res,503,{error:'Public origin is not configured.'});
+      const body=sitemap(config.origin,await getPublicCatalog());
+      res.writeHead(200,{'Content-Type':'application/xml; charset=utf-8','Cache-Control':'no-cache'});return res.end(req.method==='HEAD'?undefined:body);
+    }
     if (url.pathname === '/store') {res.writeHead(302,{Location:'/store/'+url.search,'Cache-Control':'no-cache'});return res.end();}
     if (url.pathname === '/product.html') {const params=new URLSearchParams(url.search);const id=params.get('id');params.delete('id');if(id)params.set('product',id);res.writeHead(302,{Location:'/store/?'+params.toString(),'Cache-Control':'no-cache'});return res.end();}
     if (url.pathname === '/admin.html') {const params=new URLSearchParams(url.search);params.set('admin','1');res.writeHead(302,{Location:'/store/?'+params.toString(),'Cache-Control':'no-cache'});return res.end();}
@@ -343,7 +354,7 @@ const server = createServer(async (req, res) => {
     const file = resolve(root, relative);
     const publicTypes=new Set(['.html','.css','.js','.jpeg','.jpg','.png','.svg','.webp','.avif','.ico','.mp4','.webm']);
     const publicFile=publicTypes.has(extname(file).toLowerCase())&&(dirname(file)===root||file===resolve(root,'frontend/dist/index.html')||['img','media','vendor','frontend/dist/assets'].some(dir=>file.startsWith(resolve(root,dir)+sep)));
-    if (!file.startsWith(root + sep) || !publicFile) return json(res, 404, { error: 'Not found.' });
+    if (!file.startsWith(root + sep) || !publicFile) return sendNotFound(req,res);
     if(/\.(mp4|webm)$/i.test(file))return await serveProductVideo(req,res,file);
     let content;
     try{content=await readFile(file)}catch(error){
@@ -355,7 +366,7 @@ const server = createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': mime[extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control':url.pathname.startsWith('/store/assets/')?'public, max-age=31536000, immutable':'no-cache', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin' });
     if (req.method === 'HEAD') return res.end(); res.end(content);
   } catch (error) {
-    if (error.code === 'ENOENT') return json(res, 404, { error: 'Not found.' });
+    if (error.code === 'ENOENT') return sendNotFound(req,res);
     if (!res.headersSent) json(res, error.status||400, { error:error.status?error.message:'Could not process request.' }); else res.end();
   }
 });

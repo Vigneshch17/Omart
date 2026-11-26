@@ -16,6 +16,8 @@ import WebsiteLinks from './components/WebsiteLinks';
 import PromiseFaq from './components/PromiseFaq';
 import Newsletter from './components/Newsletter';
 import Footer from './components/Footer';
+import SkipLink from './components/SkipLink';
+import {pageTitle} from './state/page-title.mjs';
 import Signup from './components/Signup';
 import ProductDetailPage from './pages/ProductDetailPage';
 import CartDrawer from './components/CartDrawer';
@@ -32,10 +34,11 @@ const StaffDashboard=lazy(()=>import('./pages/StaffDashboard'));
 const AccountPage=lazy(()=>import('./pages/AccountPage'));
 const PartnerPortal=lazy(()=>import('./pages/PartnerPortal'));
 const AdminPage=lazy(()=>import('./pages/AdminPage')); 
-export default function App(){return <AuthProvider><ShopApp/></AuthProvider>}
+export default function App(){return <AuthProvider><SkipLink/><ShopApp/></AuthProvider>}
 function ShopApp(){const catalog=useCatalog();return <CartProvider products={catalog.products}><Storefront catalog={catalog}/></CartProvider>}
 function Storefront({catalog}){const {products,loading,error,refresh,offline,savedAt}=catalog,bag=useCart(),route=useStoreRoute(),auth=useAuth();const [category,setCategory]=useState('all'),[query,setQuery]=useState(''),[message,setMessage]=useState('');const timer=useRef(null);const product=products.find(p=>String(p.id)===route.productId);
  useEffect(()=>()=>clearTimeout(timer.current),[]);
+ useEffect(()=>{document.title=pageTitle(route,product)},[route.admin,route.staff,route.account,route.partners,route.checkout,route.tracking,route.productId,product?.name]);
  useEffect(()=>{if(products.length&&category!=='all'&&category!=='bestsellers'&&!products.some(p=>p.category===category))setCategory('all')},[products,category]);
  useEffect(()=>{if(route.productId||route.checkout||route.tracking||route.admin||route.partners||route.account)return;const steps=[...document.querySelectorAll('.story-step')],scenes=[...document.querySelectorAll('.story-scene')];if(!('IntersectionObserver'in window))return;const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){const index=steps.indexOf(entry.target);steps.forEach((step,i)=>step.classList.toggle('active',i===index));scenes.forEach((scene,i)=>scene.classList.toggle('active',i===index))}}),{rootMargin:'-35% 0px -35% 0px'});steps.forEach(step=>observer.observe(step));return()=>observer.disconnect()},[route.productId,route.checkout,route.tracking,route.admin,route.partners,route.account]);
  useEffect(()=>{if(!loading&&window.location.hash&&!route.productId)requestAnimationFrame(()=>document.getElementById(window.location.hash==='#story'?'our-way':window.location.hash.slice(1))?.scrollIntoView())},[loading,route.productId]);

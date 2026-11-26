@@ -4,6 +4,25 @@ New customer registrations first receive an email verification code. A welcome e
 
 Configure these server environment variables (or private `.env` locally):
 
+## HTTPS delivery on Render Free
+
+Use the Resend HTTPS API instead of SMTP on Render Free. In the private Render environment, set:
+
+```dotenv
+OMART_EMAIL_PROVIDER=resend
+OMART_RESEND_API_KEY=your-private-provider-api-key
+OMART_MAIL_FROM=OMart <verified-sender@your-domain.com>
+OMART_PUBLIC_ORIGIN=https://omart.onrender.com
+```
+
+Use a sender authorized by your Resend account. For staging without a domain, Resend's test sender is restricted to your account's permitted test recipients; it is not a general Gmail sender. A Gmail address can receive codes, but cannot be used as an arbitrary verified sender domain. Enter keys only in Render, never in chat or a `VITE_` variable. Restart after setting them and test delivery to an inbox you control. No credentials are bundled or configured by these code changes.
+
+Requests have a 15-second timeout. The same message uses a deterministic hashed idempotency key, so retries within the provider's idempotency window reuse the delivery request. Provider rejection leaves verification pending and never activates an account automatically. See [Resend email API](https://resend.com/docs/api-reference/emails/send-email).
+
+## SMTP delivery on hosts that support it
+
+The default `OMART_EMAIL_PROVIDER=smtp` preserves existing SMTP configuration:
+
 ```dotenv
 OMART_SMTP_HOST=smtp.your-provider.com
 OMART_SMTP_PORT=587
@@ -20,7 +39,7 @@ Restart the server after configuring these values. No frontend rebuild is needed
 
 The saved customer record contains delivery status and retry metadata. A background worker runs on signup, server startup and every 30 seconds; failures use exponential backoff with at most five attempts. Accounts are created independently of mail delivery. SMTP acceptance does not guarantee inbox placement. Verify delivery with a signup using an inbox you control after configuring SMTP.
 
-Queue claims use a two-minute lease to avoid concurrent sends across workers. As with SMTP generally, a crash after acceptance but before saving the result can cause a duplicate on retry. Pending email survives restarts. Failed messages stop after five attempts and emit a log without the customer's email or SMTP error details. There is no bulk resend or email verification feature in this change.
+Queue claims use a two-minute lease to avoid concurrent sends across workers. As with SMTP generally, a crash after acceptance but before saving the result can cause a duplicate on retry. Pending email survives restarts. Failed messages stop after five attempts and emit a log without the customer's email or provider error details. No bulk resend of welcome messages is exposed.
 
 ## Email verification
 

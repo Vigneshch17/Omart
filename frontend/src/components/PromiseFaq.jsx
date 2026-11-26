@@ -29,7 +29,7 @@ function Icon({kind}) {
 export default function PromiseFaq() {
  return <section className="promise-faq" aria-label="Our promise and frequently asked questions">
   <div className="promise-panel">
-   <div className="promise-panel-brand"><img className="promise-brand-logo" src="/omart.jpeg" alt="O’Mart Organic logo" width="112" height="112" loading="lazy"/><span>GOODNESS FOR EVERYDAY</span></div>
+   <div className="promise-panel-brand"><img className="promise-brand-logo" src="/omart.jpeg" alt="O’Mart Organic logo" width="1080" height="956" loading="lazy"/><span>GOODNESS FOR EVERYDAY</span></div>
    <h2>The O’Mart <strong>promise</strong></h2>
    <div className="promise-benefits">{promises.map(([kind,title,text])=><div className="promise-benefit" key={kind}><span className="promise-icon"><Icon kind={kind}/></span><h3>{title}</h3><p>{text}</p></div>)}</div>
   </div>
