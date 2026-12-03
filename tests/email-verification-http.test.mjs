@@ -31,6 +31,21 @@ test('HTTP signup requires email code, blocks login, supports resend limits and 
   assert.equal((await post('verify-email',{email:values.email,code})).status,400);
   const signed=await post('login',values);assert.equal(signed.status,200);assert.match(signed.headers.get('set-cookie'),/omart_customer=.*HttpOnly/);
   assert.equal((await post('register',values)).status,409);
-  const snapshot=JSON.parse(await readFile(join(dir,'data','store.json'),'utf8'));assert.equal(snapshot.customers[0].status,'Active');assert.equal(snapshot.customers[0].emailVerification,null);
+  const codeBuyer={name:'Code Buyer',email:'code@example.com',phone:'9876543211'};
+  assert.equal((await post('register',codeBuyer)).status,201);
+  const readMails=async()=> (await readFile(join(dir,'mailbox'),'utf8')).trim().split('\n').map(JSON.parse);
+  const signupMail=(await readMails()).find(mail=>mail.to.address===codeBuyer.email&&mail.subject.includes('Verify'));
+  const signupCode=/code is: (\d{6})/.exec(signupMail.text)[1];
+  const activated=await post('verify-email',{email:codeBuyer.email,code:signupCode});assert.equal(activated.status,200);assert.match(activated.headers.get('set-cookie'),/omart_customer=.*HttpOnly/);
+  const activatedData=await activated.json();assert.equal(activatedData.customer.email,codeBuyer.email);assert.equal(activatedData.customer.role,'customer');
+  assert.equal((await post('verify-login-code',{email:codeBuyer.email,code:signupCode})).status,400);
+  const requestCode=await post('request-login-code',{email:codeBuyer.email});assert.equal(requestCode.status,200);assert.equal((await requestCode.json()).code,undefined);
+  assert.equal((await post('request-login-code',{email:codeBuyer.email})).status,429);
+  assert.equal((await post('request-login-code',{email:'missing@example.com'})).status,200);
+  const loginMail=(await readMails()).find(mail=>mail.to.address===codeBuyer.email&&mail.subject.includes('sign-in'));
+  const loginCode=/code is: (\d{6})/.exec(loginMail.text)[1];
+  const verifiedLogin=await post('verify-login-code',{email:codeBuyer.email,code:loginCode});assert.equal(verifiedLogin.status,200);assert.match(verifiedLogin.headers.get('set-cookie'),/omart_customer=.*HttpOnly/);
+  assert.equal((await post('verify-login-code',{email:codeBuyer.email,code:loginCode})).status,400);
+  const snapshot=JSON.parse(await readFile(join(dir,'data','store.json'),'utf8'));assert.equal(snapshot.customers[0].status,'Active');assert.equal(snapshot.customers[0].emailVerification,null);assert.equal(snapshot.customers[1].passwordless,true);assert.equal(snapshot.customers[1].passwordHash,undefined);
  }finally{if(child&&child.exitCode===null){child.kill();await new Promise(resolve=>child.once('exit',resolve))}await rm(dir,{recursive:true,force:true})}
 });

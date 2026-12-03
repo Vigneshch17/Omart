@@ -1,6 +1,6 @@
 # Automatic signup emails
 
-New customer registrations first receive an email verification code. A welcome email is queued only after the email address is verified. Duplicate registrations and logins do not queue messages. Existing accounts are not bulk emailed. The email includes the customer's name/email, store link, 5% first-order offer subject to checkout eligibility, and WhatsApp support. It never includes passwords.
+New customers sign up with name, email and phone, without creating a password. They first receive an email verification code. A welcome email is queued only after the email address is verified. Duplicate registrations and logins do not queue messages. Existing accounts are not bulk emailed. The email includes the customer's name/email, store link, 5% first-order offer subject to checkout eligibility, and WhatsApp support. It never includes passwords.
 
 Configure these server environment variables (or private `.env` locally):
 
@@ -62,6 +62,12 @@ Queue claims use a two-minute lease to avoid concurrent sends across workers. As
 
 ## Email verification
 
-New accounts have PendingVerification status and receive no customer session. Verification codes expire in 10 minutes and allow five attempts. Resends invalidate the previous code, wait at least 60 seconds, and are limited to five per hour per account, with additional IP limits. Only a keyed hash of the code is saved; the server master secret protects that hash, so rotating it invalidates outstanding codes. Successful verification activates the account and queues its welcome email; the customer then logs in with their password. Existing Active accounts retain their access. Verification emails are sent directly; delivery failures leave the account pending and the verification screen offers resend.
+New accounts have PendingVerification status and receive no customer session. Verification codes expire in 10 minutes and allow five attempts. Resends invalidate the previous code, wait at least 60 seconds, and are limited to five per hour per account, with additional IP limits. Only a keyed hash of the code is saved; the server master secret protects that hash, so rotating it invalidates outstanding codes. Successful verification activates the account and queues its welcome email. Passwordless signups also receive a customer session immediately. Legacy password-based registrations retain their previous behavior. Existing Active accounts retain their access. Verification emails are sent directly; delivery failures leave the account pending and the verification screen offers resend.
 
 Endpoints: POST /api/v1/customers/verify-email with email and code; POST /api/v1/customers/resend-verification with email. Codes are never returned by these endpoints. A pending account with a correct password receives a verification-required response rather than a session. Render demo identities are preseeded server-side under the demo launcher; no public verification bypass exists.
+
+## Passwordless customer login
+
+The storefront defaults to email-code login. POST /api/v1/customers/request-login-code with email sends a code only for an Active customer, using a generic response for unknown or inactive accounts. POST /api/v1/customers/verify-login-code with email and code consumes it once and issues the existing HttpOnly customer session. Login challenges are purpose-separated from signup verification and stored as keyed hashes. They expire after ten minutes, lock after five attempts, and allow one send per minute and five per hour per account, plus endpoint IP limits. Concurrent verification uses compare-and-update conditions in MongoDB. Consumed records retain the send window to prevent bypassing resend limits.
+
+New signup records use passwordless:true with no password hash. Existing customer passwords remain valid through the optional “Use existing password instead” path; Admin and staff authentication are unchanged. Pending signups can resume through “Finish signup verification.” No account is activated or signed in just by requesting a code. Brevo credentials and a verified sender must be configured before testing real email delivery.

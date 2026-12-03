@@ -21,7 +21,7 @@ export function validateStoreState(state){
     if(!Number.isSafeInteger(row.productId)||row.productId<1||typeof row.customerId!=='string'||typeof row.author!=='string'||!Number.isInteger(row.rating)||row.rating<1||row.rating>5||typeof row.comment!=='string'||row.comment.length<3||row.comment.length>2000)throw new Error('Invalid review in local snapshot.');
    }
    if(key==='orders'&&(!Array.isArray(row.items)||!row.items.length||row.items.some(item=>!Number.isSafeInteger(Number(item.id))||!Number.isSafeInteger(Number(item.quantity))||Number(item.quantity)<1)))throw new Error('Invalid order line in local snapshot.');
-   if(key==='customers'&&(typeof row.email!=='string'||!/^scrypt\$[a-f0-9]{32}\$[a-f0-9]{128}$/.test(row.passwordHash||'')))throw new Error('Invalid customer credentials in local snapshot.');
+   if(key==='customers'&&(typeof row.email!=='string'||!(row.passwordless===true&&row.passwordHash===undefined)&&!/^scrypt\$[a-f0-9]{32}\$[a-f0-9]{128}$/.test(row.passwordHash||'')))throw new Error('Invalid customer credentials in local snapshot.');
    if(key==='partners'&&(!['wholesaler','supplier'].includes(row.role)||!/^[a-f0-9]{64}$/i.test(row.accessHash||'')))throw new Error('Invalid partner identity in local snapshot.');
   }
  }

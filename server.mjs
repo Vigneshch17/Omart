@@ -21,7 +21,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, resolve, sep, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MongoClient } from 'mongodb';
-import { initializeDatabase, renewEmailVerification, verifyCustomerEmail, claimWelcomeEmail, completeWelcomeEmail, getStaffCredentials, saveStaffCredential, getProducts, getPublicCatalog, findCustomerCart, saveCustomerCart, setCartReminderConsent, getAbandonedCarts, getAbandonedCartView, updateAbandonedCart, getVendorProducts, saveVendorProduct, reviewVendorProduct, registerWholesaleAsset, registerVendorAsset, findVendorAsset, getPartnerMarginRules, savePartnerMarginRule, deletePartnerMarginRule, getPartnerCommission, getProductReviews, saveProductReview, getOrders, createOrder, replaceProducts, updateOrder, submitOrder, findOrder, hasCustomerOrder, catalogRevision, getAdminOverview, registerPartner, getPartners, getPartnerRequests, submitPartnerRequest, reviewPartnerRecord, storageReady, drainWrites, findCustomerByEmail, findCustomerById, registerCustomer, hasAccountOrder, customerPartners, findCustomerPartner, customerOrders, updateDealerProfile, getWholesaleLedger, updateSupplierFacility, getSupplierLedger, updateSupplierContract } from './database.mjs';
+import { initializeDatabase, requestCustomerLoginCode, verifyCustomerLoginCode, renewEmailVerification, verifyCustomerEmail, claimWelcomeEmail, completeWelcomeEmail, getStaffCredentials, saveStaffCredential, getProducts, getPublicCatalog, findCustomerCart, saveCustomerCart, setCartReminderConsent, getAbandonedCarts, getAbandonedCartView, updateAbandonedCart, getVendorProducts, saveVendorProduct, reviewVendorProduct, registerWholesaleAsset, registerVendorAsset, findVendorAsset, getPartnerMarginRules, savePartnerMarginRule, deletePartnerMarginRule, getPartnerCommission, getProductReviews, saveProductReview, getOrders, createOrder, replaceProducts, updateOrder, submitOrder, findOrder, hasCustomerOrder, catalogRevision, getAdminOverview, registerPartner, getPartners, getPartnerRequests, submitPartnerRequest, reviewPartnerRecord, storageReady, drainWrites, findCustomerByEmail, findCustomerById, registerCustomer, hasAccountOrder, customerPartners, findCustomerPartner, customerOrders, updateDealerProfile, getWholesaleLedger, updateSupplierFacility, getSupplierLedger, updateSupplierContract } from './database.mjs';
 
 const root = resolve(fileURLToPath(new URL('.', import.meta.url)));
 // Load local secrets without requiring a third-party dotenv package.
@@ -119,7 +119,7 @@ const server = createServer(async (req, res) => {
       if(!welcomeMailer.enabled)return json(res,503,{error:'Email verification is temporarily unavailable. Please try signing up later.'});
       try{
        const body=await readBody(req),fields=customerRegistration(body),id='OM-CUS-'+randomBytes(6).toString('hex').toUpperCase(),challenge=verificationChallenge(id,password);
-       const account={id,...fields,passwordHash:await passwordHash(body.password),status:'PendingVerification',createdAt:new Date().toISOString(),emailVerification:challenge.record};
+       const account={id,...fields,...(body.password===undefined?{passwordless:true}:{passwordHash:await passwordHash(body.password)}),status:'PendingVerification',createdAt:new Date().toISOString(),emailVerification:challenge.record};
        if(!await registerCustomer(account))return json(res,409,{error:'An account with this email already exists. Please sign in or verify your email.'});
        let codeSent=true;try{await welcomeMailer.sendVerification(account,challenge.code)}catch{codeSent=false;console.warn('Verification email delivery failed. Customer: '+id)}
        return json(res,201,{verificationRequired:true,email:account.email,codeSent,message:codeSent?'Enter the verification code sent to your email.':'Your account is awaiting verification, but the email could not be sent. Wait one minute and resend the code.'});
@@ -129,7 +129,7 @@ const server = createServer(async (req, res) => {
       if(!partnerRate(req,'verify-email',15))return json(res,429,{error:'Too many attempts. Try again in a minute.'});
       const body=await readBody(req),email=String(body.email||'').trim().toLowerCase();
       if(!await verifyCustomerEmail(email,body.code,password))return json(res,400,{error:'The code is incorrect, expired, or has reached its attempt limit. Request a new code if needed.'});
-      void welcomeMailer.wake();return json(res,200,{verified:true,message:'Email verified. You can now log in.'});
+      void welcomeMailer.wake();const verifiedAccount=await findCustomerByEmail(email);if(verifiedAccount?.passwordless)return signCustomerIn(req,res,verifiedAccount,await customerProfile(verifiedAccount));return json(res,200,{verified:true,message:'Email verified. You can now log in.'});
     }
     if(req.method==='POST'&&url.pathname==='/api/customers/resend-verification'){
       if(!partnerRate(req,'resend-verification',5))return json(res,429,{error:'Too many requests. Try again in a minute.'});
@@ -137,6 +137,21 @@ const server = createServer(async (req, res) => {
       const body=await readBody(req),email=String(body.email||'').trim().toLowerCase();
       if(email.length>150||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return json(res,400,{error:'Enter a valid email address.'});
       try{const account=await renewEmailVerification(email,password);if(account)await welcomeMailer.sendVerification(account,account.code);return json(res,200,{message:'If this email is awaiting verification, a new code has been sent. Check your inbox and spam folder.'})}catch(error){return json(res,error.status||503,{error:error.status?error.message:'The verification email could not be sent. Wait one minute and try again.'})}
+    }
+    if(req.method==='POST'&&url.pathname==='/api/customers/request-login-code'){
+      if(!partnerRate(req,'request-login-code',5))return json(res,429,{error:'Too many requests. Try again in a minute.'});
+      if(!welcomeMailer.enabled)return json(res,503,{error:'Email login is temporarily unavailable. Please try again later.'});
+      const body=await readBody(req),email=String(body.email||'').trim().toLowerCase();
+      if(email.length>150||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return json(res,400,{error:'Enter a valid email address.'});
+      try{const account=await requestCustomerLoginCode(email,password);if(account)await welcomeMailer.sendLoginCode(account,account.code);return json(res,200,{email,message:'If this email belongs to an active account, a sign-in code has been sent. Check your inbox and spam folder. New customers should sign up first.'})}catch(error){return json(res,error.status||503,{error:error.status?error.message:'The sign-in email could not be sent. Wait one minute and try again.'})}
+    }
+    if(req.method==='POST'&&url.pathname==='/api/customers/verify-login-code'){
+      if(!partnerRate(req,'verify-login-code',15))return json(res,429,{error:'Too many attempts. Try again in a minute.'});
+      const body=await readBody(req),email=String(body.email||'').trim().toLowerCase();
+      if(email.length>150)return json(res,400,{error:'The code is incorrect or expired. Request a new sign-in code.'});
+      const account=await verifyCustomerLoginCode(email,body.code,password);
+      if(!account)return json(res,400,{error:'The code is incorrect, expired, or already used. Request a new sign-in code if needed.'});
+      return signCustomerIn(req,res,account,await customerProfile(account));
     }
     if(req.method==='POST'&&url.pathname==='/api/customers/login'){
       if(!partnerRate(req,'customer-login',15))return json(res,429,{error:'Too many attempts. Try again in a minute.'});const body=await readBody(req),email=String(body.email||'').trim().toLowerCase();if(email.length>150)return json(res,401,{error:'Email or password is incorrect.'});const account=await findCustomerByEmail(email),dummy='scrypt$'+'0'.repeat(32)+'$'+'0'.repeat(128);const valid=await checkPassword(body.password,account?.passwordHash||dummy);if(account&&valid&&account.status==='PendingVerification')return json(res,403,{error:'Verify your email before logging in.',verificationRequired:true,email:account.email});if(!account||!valid||account.status!=='Active')return json(res,401,{error:'Email or password is incorrect.'});return signCustomerIn(req,res,account,await customerProfile(account))

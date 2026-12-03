@@ -32,6 +32,23 @@ export async function verifyCustomerEmail(email,code,secret){return serialize(as
  if(!matches){await saveVerificationChange(account,{emailVerification:{...account.emailVerification,attempts:Math.min(5,account.emailVerification.attempts+1)}});return false}
  return saveVerificationChange(account,{status:'Active',emailVerifiedAt:new Date().toISOString(),emailVerification:null,welcomeEmail:{status:'pending',attempts:0,nextAttemptAt:new Date().toISOString()}});
 })}
+async function saveLoginChallenge(account,changes){
+ if(customers){const previous=account.emailLoginVerification;const result=await customers.updateOne({id:account.id,status:'Active','emailLoginVerification.nonce':previous?.nonce??null,'emailLoginVerification.attempts':previous?.attempts??null,'emailLoginVerification.usedAt':previous?.usedAt??null},{$set:changes});return Boolean(result.matchedCount)}
+ await persistLocal(localProducts,localOrders,localPartners,localPartnerRequests,localCustomers.map(row=>row.id===account.id?{...row,...changes}:row));return true;
+}
+export async function requestCustomerLoginCode(email,secret){return serialize(async()=>{
+ const account=await findCustomerByEmail(email);if(account?.status!=='Active')return null;
+ const challenge=verificationChallenge(account.id,secret+':email-login',account.emailLoginVerification);
+ if(!await saveLoginChallenge(account,{emailLoginVerification:challenge.record}))throw Object.assign(new Error('Another code was requested. Please try again.'),{status:409});
+ return {id:account.id,name:account.name,email:account.email,code:challenge.code};
+})}
+export async function verifyCustomerLoginCode(email,code,secret){return serialize(async()=>{
+ const account=await findCustomerByEmail(email),record=account?.emailLoginVerification;
+ if(account?.status!=='Active'||!record||record.usedAt)return null;
+ const valid=verificationMatches(account.id,code,record,secret+':email-login');
+ if(!await saveLoginChallenge(account,{emailLoginVerification:{...record,attempts:Math.min(5,record.attempts+1),...(valid?{usedAt:new Date().toISOString()}:{})}}))return null;
+ return valid?account:null;
+})}
 export async function claimWelcomeEmail(){return serialize(async()=>{
  const now=new Date().toISOString(),lease=randomBytes(16).toString('hex'),until=new Date(Date.now()+120000).toISOString();
  const query={status:'Active','welcomeEmail.status':{$in:['pending','sending']},'welcomeEmail.attempts':{$lt:5},'welcomeEmail.nextAttemptAt':{$lte:now}};
