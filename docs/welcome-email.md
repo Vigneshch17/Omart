@@ -6,6 +6,25 @@ Configure these server environment variables (or private `.env` locally):
 
 ## HTTPS delivery on Render Free
 
+### Brevo
+
+After deploying the Brevo-enabled code, configure these private Render environment values:
+
+```dotenv
+OMART_EMAIL_PROVIDER=brevo
+OMART_BREVO_API_KEY=your-private-brevo-api-key
+OMART_MAIL_FROM=OMart <your-verified-sender@example.com>
+OMART_PUBLIC_ORIGIN=https://omart.onrender.com
+```
+
+Use the actual sender verified in Brevo, not the example address. Use an API key with permission to send transactional email, not an SMTP key. `OMART_MAIL_REPLY_TO` is optional. No SMTP settings are needed for Brevo. Never put the API key in Git, chat, or a `VITE_` variable.
+
+This provider sends existing verification and welcome templates to `https://api.brevo.com/v3/smtp/email` with a 15-second timeout. A valid `messageId` confirms provider acceptance, not inbox delivery. Rejections and network failures do not activate pending accounts. Welcome failures retain the existing retry handling. Provider response bodies and credentials are not logged. Check Brevo's transactional logs for delivery, blocking, or sender restrictions.
+
+Test by registering a new customer with a recipient inbox you control (a temporary inbox can be used for disposable testing), checking the verification email, activating the account, and then signing in. Keep your permanent verified address as the sender. See [Brevo transactional email API](https://developers.brevo.com/reference/send-transac-email).
+
+### Resend
+
 Use the Resend HTTPS API instead of SMTP on Render Free. In the private Render environment, set:
 
 ```dotenv

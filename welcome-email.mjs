@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import {resendSettings,createResendTransport} from './resend-mail.mjs';
+import {brevoSettings,createBrevoTransport} from './brevo-mail.mjs';
 
 const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function welcomeTemplate(customer,origin){
@@ -24,8 +25,9 @@ export function smtpSettings(env){
 }
 export function createWelcomeMailer({env,claim,complete,createTransport=nodemailer.createTransport,fetchImpl=fetch,logger=console}){
  const provider=env.OMART_EMAIL_PROVIDER||'smtp';
- if(!['smtp','resend'].includes(provider))throw new Error('OMART_EMAIL_PROVIDER must be smtp or resend.');
- const settings=provider==='resend'?resendSettings(env):smtpSettings(env),transport=settings?(provider==='resend'?createResendTransport(settings,fetchImpl):createTransport(settings.transport)):null;
+ if(!['smtp','resend','brevo'].includes(provider))throw new Error('OMART_EMAIL_PROVIDER must be smtp, resend or brevo.');
+ const settings=provider==='brevo'?brevoSettings(env):provider==='resend'?resendSettings(env):smtpSettings(env);
+ const transport=settings?(provider==='brevo'?createBrevoTransport(settings,fetchImpl):provider==='resend'?createResendTransport(settings,fetchImpl):createTransport(settings.transport)):null;
  let running=null,stopped=false,timer=null;
  async function deliver(){
   for(let i=0;i<10&&!stopped;i++){
