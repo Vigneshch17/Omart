@@ -1,3 +1,6 @@
+import {createRazorpay} from './razorpay.mjs';
+import {createPaymentHandler} from './razorpay-handler.mjs';
+import {mutateOrderPayment} from './database.mjs';
 import {verificationChallenge} from './email-verification.mjs';
 import {sitemap,sendNotFound} from './public-pages.mjs';
 import {createWelcomeMailer} from './welcome-email.mjs';
@@ -101,6 +104,8 @@ async function handleAbandonedCarts(req,res,url){
 }
 const staffHandler=createStaffHandler({env:process.env,config,root,json,readBody,clientIp,requireAdmin,getStaffCredentials,saveStaffCredential,getProducts,catalogRevision,replaceProducts,getOrders,findOrder,updateOrder,uploadProductVideo,handleAbandonedCarts});
 const welcomeMailer=createWelcomeMailer({env:process.env,claim:claimWelcomeEmail,complete:completeWelcomeEmail});
+const razorpay=createRazorpay(process.env);
+const paymentHandler=createPaymentHandler({gateway:razorpay,findOrder,mutateOrderPayment,customerSession,readBody,json,rate:partnerRate});
 const server = createServer(async (req, res) => {
   res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('X-Frame-Options','DENY');res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
   if(process.env.OMART_NOINDEX==='1')res.setHeader('X-Robots-Tag','noindex, nofollow');
@@ -110,10 +115,11 @@ const server = createServer(async (req, res) => {
     const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
     // Versioned routes share the existing handlers during the migration.
     if (url.pathname.startsWith('/api/v1/')) url.pathname = '/api/' + url.pathname.slice(8);
+    if(await paymentHandler(req,res,url))return;
     if(await staffHandler(req,res,url))return;
     if(req.method==='GET'&&['/vendor','/vendor/','/vendor.html'].includes(url.pathname)){res.writeHead(302,{Location:'/store/?partners=1&role=supplier','Cache-Control':'no-store'});return res.end()}
     if(req.method==='GET'&&url.pathname==='/api/health/live')return json(res,200,{status:'ok'});
-    if(req.method==='GET'&&url.pathname==='/api/health/ready'){let timer;try{const storage=await Promise.race([storageReady(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Storage timeout')),2500)})]);if(config.production)await readFile(resolve(root,'frontend/dist/index.html'));return json(res,200,{status:'ready',storage,payments:'disabled'})}catch{return json(res,503,{status:'unavailable'})}finally{clearTimeout(timer)}}
+    if(req.method==='GET'&&url.pathname==='/api/health/ready'){let timer;try{const storage=await Promise.race([storageReady(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Storage timeout')),2500)})]);if(config.production)await readFile(resolve(root,'frontend/dist/index.html'));return json(res,200,{status:'ready',storage,payments:razorpay.enabled?'razorpay':'disabled'})}catch{return json(res,503,{status:'unavailable'})}finally{clearTimeout(timer)}}
     if(req.method==='POST'&&url.pathname==='/api/customers/register'){
       if(!partnerRate(req,'customer-register',8))return json(res,429,{error:'Too many attempts. Try again in a minute.'});
       if(!welcomeMailer.enabled)return json(res,503,{error:'Email verification is temporarily unavailable. Please try signing up later.'});
@@ -270,7 +276,7 @@ const server = createServer(async (req, res) => {
     const pincodeMatch=/^\/api\/checkout\/pincode\/([^/]+)$/.exec(url.pathname);
     if(pincodeMatch){if(req.method!=='GET')return json(res,405,{error:'Method not allowed.'});if(!partnerRate(req,'pincode-lookup',60))return json(res,429,{error:'Too many PIN lookups. Enter your state and district manually or retry in a minute.'});try{return json(res,200,await lookupPincode(pincodeMatch[1]))}catch(error){return json(res,error.status||503,{error:error.message})}}
     if(req.method==='POST'&&url.pathname==='/api/checkout/quote'){
-      try{const body=await readBody(req);const phone=normalizePhone(body.customer?.phone||body.phone),account=await customerSession(req);const quote=quoteOrder(body,await getProducts(),{welcomeEligible:Boolean(account)&&/^\d{10}$/.test(phone)&&!await hasCustomerOrder(phone)&&!await hasAccountOrder(account.id)});const revision=createHash('sha256').update(JSON.stringify(quote)).digest('hex');return json(res,200,{...quote,revision})}catch(error){return json(res,400,{error:error.message})}
+      try{const body=await readBody(req);const phone=normalizePhone(body.customer?.phone||body.phone),account=await customerSession(req);const quote=quoteOrder(body,await getProducts(),{welcomeEligible:Boolean(account)&&/^\d{10}$/.test(phone)&&!await hasCustomerOrder(phone)&&!await hasAccountOrder(account.id)});const revision=createHash('sha256').update(JSON.stringify(quote)).digest('hex');return json(res,200,{...quote,revision,onlinePayment:razorpay.enabled})}catch(error){return json(res,400,{error:error.message})}
     }
     if(req.method==='POST'&&url.pathname==='/api/orders/track'){
       const ip=clientIp(req,config),now=Date.now();let limit=trackingAttempts.get(ip);if(!limit||limit.until<now)limit={count:0,until:now+60000};limit.count++;trackingAttempts.set(ip,limit);if(trackingAttempts.size>5000)trackingAttempts.clear();if(limit.count>30)return json(res,429,{error:'Too many tracking attempts. Try again in a minute.'});
@@ -281,9 +287,9 @@ const server = createServer(async (req, res) => {
       if(requestKey&&!body.trackingToken)return json(res,400,{error:'A tracking key is required for repeat-safe submissions.'});const trackingToken=body.trackingToken||randomBytes(32).toString('hex');if(typeof trackingToken!=='string'||!/^[-a-zA-Z0-9]{32,128}$/.test(trackingToken))return json(res,400,{error:'Invalid tracking key.'});
       const requestHash=createHash('sha256').update(JSON.stringify({...body,requestKey:undefined})).digest('hex');
       const result=await submitOrder(requestKey,async catalog=>{const quote=quoteOrder(body,catalog,{welcomeEligible:Boolean(account)&&!await hasCustomerOrder(customer.phone)&&!await hasAccountOrder(account.id)});const revision=createHash('sha256').update(JSON.stringify(quote)).digest('hex');if(body.revision&&revision!==body.revision){const error=new Error('Prices or offers changed. Review your updated order summary and submit again.');error.status=409;throw error}
-      return{id:'OM-ORD-'+randomBytes(6).toString('hex').toUpperCase(),createdAt:new Date().toISOString(),buyerName:customer.name,buyerPhone:customer.phone,...(account?{customerId:account.id}:{}),customer,...quote,status:'Pending',paymentStatus:'Not collected online',stockReserved:true,trackingHash:createHash('sha256').update(trackingToken).digest('hex'),requestHash,...(requestKey?{requestKey}:{}),history:[{status:'Pending',at:new Date().toISOString()}]}});
+      return{id:'OM-ORD-'+randomBytes(6).toString('hex').toUpperCase(),createdAt:new Date().toISOString(),buyerName:customer.name,buyerPhone:customer.phone,...(account?{customerId:account.id}:{}),customer,...quote,status:'Pending',paymentStatus:razorpay.enabled?'Awaiting payment':'Not collected online',stockReserved:true,trackingHash:createHash('sha256').update(trackingToken).digest('hex'),requestHash,...(requestKey?{requestKey}:{}),history:[{status:'Pending',at:new Date().toISOString()}]}});
       if(result.replayed&&result.order.requestHash!==requestHash)return json(res,409,{error:'This request key was already used for a different order.'});
-      return json(res,result.replayed?200:201,{orderId:result.order.id,trackingToken,...trackingView(result.order),message:'Order request received. OMart will confirm availability and delivery details. No payment has been collected online.'})
+      return json(res,result.replayed?200:201,{orderId:result.order.id,trackingToken,...trackingView(result.order),onlinePayment:razorpay.enabled,message:razorpay.enabled?'Your order is saved. Complete payment below. Delivery charges, if any, will be confirmed separately.':'Order request received. OMart will confirm availability and delivery details. No payment has been collected online.'})
       }catch(error){const unavailable=Boolean(error.code)||String(error.name).startsWith('Mongo');return json(res,error.status||(unavailable?503:400),{error:unavailable?'Could not confirm the order request. Retry the same request in a moment.':error.message})}
     }
     if (req.method === 'POST' && url.pathname === '/api/admin/login') {
