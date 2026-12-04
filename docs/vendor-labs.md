@@ -12,7 +12,7 @@ An assigned Vendor / Labs user signs in and saves:
 
 Facility submissions start **Pending**. Only admin can mark accreditation **Verified** or **Needs changes**, with evidence feedback. Changes made by the vendor reset accreditation to Pending; they cannot self-verify through supplied fields. Business approval remains a separate requirement. Both an Approved business and Verified facility are required for new technical proposals and final proposal acceptance.
 
-Use real facility and professional details. OMart stores a manual evidence review; it does not verify official registries or issue accreditation. The demo account has no fabricated ISO/GMP license or certification.
+Use real facility and professional details. OMart stores a manual evidence review; it does not verify official registries or issue accreditation. No sample account or fabricated ISO/GMP license is provisioned.
 
 ## Formulation intake
 

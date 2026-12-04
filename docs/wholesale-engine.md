@@ -10,7 +10,7 @@ Admin → Partners → Business applications → open the Wholesale / Dealer bus
 - Choose Silver, Gold or Platinum membership and Advance or Net-30 credit terms.
 - Confirm the manual credential audit and save. This is separate from approving the business status.
 
-An approved business without a verified dealer profile can log in and see its history but cannot quote or submit POs. GSTIN format validation is not registry verification. The implementation does not invent a GSTIN for the demo account: staff must supply real business details. Membership levels do not change the volume tiers below. Net-30 is a recorded term, not an automatic credit facility.
+An approved business without a verified dealer profile can log in and see its history but cannot quote or submit POs. GSTIN format validation is not registry verification. Staff must supply real business details; no sample business identity is provisioned. Membership levels do not change the volume tiers below. Net-30 is a recorded term, not an automatic credit facility.
 
 ## Price rules
 

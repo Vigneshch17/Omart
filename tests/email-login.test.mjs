@@ -4,7 +4,7 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {customerRegistration,customerPublic} from '../customer-contract.mjs';
-import {initializeDatabase,registerCustomer,findCustomerByEmail,requestCustomerLoginCode,verifyCustomerLoginCode} from '../database.mjs';
+import {initializeDatabase,registerCustomer,findCustomerByEmail,requestCustomerLoginCode,verifyCustomerLoginCode,registerPartner,customerPartners} from '../database.mjs';
 import {verificationChallenge} from '../email-verification.mjs';
 
 test('passwordless registration validates identity and ignores supplied privileges',()=>{
@@ -37,5 +37,21 @@ test('email login codes survive restart, enforce purpose and attempt limits, and
   assert.equal(await verifyCustomerLoginCode('purpose@example.com',signup.code,secret),null);
   await registerCustomer({...account,id:'C5',email:'pending@example.com',status:'PendingVerification'});
   assert.equal(await requestCustomerLoginCode('pending@example.com',secret),null);
+ }finally{await rm(dir,{recursive:true,force:true})}
+});
+test('existing wholesale and vendor accounts can use email codes without changing assigned roles',async()=>{
+ const dir=await mkdtemp(join(tmpdir(),'omart-partner-code-'));
+ try{
+  await initializeDatabase(null,[],{dataDir:dir});
+  for(const [index,role] of ['wholesaler','supplier'].entries()){
+   const id='BUS-'+index,email=role+'@example.com';
+   await registerCustomer({id,name:'Business Buyer',email,phone:'987654321'+index,status:'Active',passwordHash:'legacy-hash-unused'});
+   await registerPartner({id:'PARTNER-'+index,customerId:id,role,status:'Approved',createdAt:new Date().toISOString(),requestKey:'business-request-'+index});
+   const challenge=await requestCustomerLoginCode(email,'test-secret');
+   assert.equal(await verifyCustomerLoginCode(email,'invalid','test-secret'),null);
+   const signed=await verifyCustomerLoginCode(email,challenge.code,'test-secret');
+   assert.equal(signed.id,id);assert.deepEqual(await customerPartners(signed.id),[{id:'PARTNER-'+index,role,status:'Approved'}]);
+   assert.equal(await verifyCustomerLoginCode(email,challenge.code,'test-secret'),null);
+  }
  }finally{await rm(dir,{recursive:true,force:true})}
 });

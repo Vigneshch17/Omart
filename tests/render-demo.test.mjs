@@ -9,26 +9,27 @@ import {createRequire} from 'node:module';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {renderDemoEnvironment} from '../scripts/start-render-demo.mjs';
 
-const settings={RENDER:'true',RENDER_EXTERNAL_URL:'https://demo.example.test',OMART_ADMIN_PASSWORD:'demo-admin-secret-123',OMART_DEMO_PASSWORD:'demo-customer-secret-123'};
+const settings={RENDER:'true',RENDER_EXTERNAL_URL:'https://demo.example.test',OMART_ADMIN_PASSWORD:'demo-admin-secret-123'};
 test('Render demo uses isolated temporary data and never inherits the live MongoDB connection',()=>{
  const env=renderDemoEnvironment({...settings,MONGODB_URI:'mongodb://live.invalid',OMART_DATA_DIR:'live-data'},'/project');
  assert.equal(env.OMART_STORAGE_MODE,'local');assert.equal(env.MONGODB_URI,'');assert.equal(env.NODE_ENV,'production');assert.equal(env.OMART_SEED_DEMO,'1');assert.ok(env.OMART_DATA_DIR.endsWith(join('.render-demo','data')));assert.ok(env.OMART_ACCESS_DIR.endsWith(join('.render-demo','access')));
- for(const change of [{RENDER:'false'},{OMART_ADMIN_PASSWORD:''},{OMART_DEMO_PASSWORD:'short'},{RENDER_EXTERNAL_URL:'http://insecure.test'},{RENDER_EXTERNAL_URL:'https://example.test/path'}])assert.throws(()=>renderDemoEnvironment({...settings,...change},'/project'));
+ for(const change of [{RENDER:'false'},{OMART_ADMIN_PASSWORD:''},{RENDER_EXTERNAL_URL:'http://insecure.test'},{RENDER_EXTERNAL_URL:'https://example.test/path'}])assert.throws(()=>renderDemoEnvironment({...settings,...change},'/project'));
 });
 
-test('Render demo startup provisions working role accounts without printing their passwords',async()=>{
+test('Render demo startup creates no customer or partner demo accounts',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'omart-render-demo-'));let child;
  try{
   const root=new URL('../',import.meta.url);for(const file of await readdir(root))if(file.endsWith('.mjs')||file==='retail-pricing.js')await copyFile(new URL(file,root),join(dir,file));
-  await mkdir(join(dir,'scripts'));for(const file of ['start-render-demo.mjs','provision-stakeholders.mjs'])await copyFile(new URL('scripts/'+file,root),join(dir,'scripts',file));
+  await mkdir(join(dir,'scripts'));for(const file of ['start-render-demo.mjs'])await copyFile(new URL('scripts/'+file,root),join(dir,'scripts',file));
   await mkdir(join(dir,'frontend/dist'),{recursive:true});await writeFile(join(dir,'frontend/dist/index.html'),'<html>Demo</html>');
   const require=createRequire(import.meta.url);for(const [file,dependency]of [['welcome-email.mjs','nodemailer'],['server.mjs','mongodb'],['staff-api.mjs','sharp'],['review-photos.mjs','sharp'],['vendor-assets.mjs','sharp']]){const target=join(dir,file);await writeFile(target,(await readFile(target,'utf8')).replace("from '"+dependency+"'","from '"+pathToFileURL(require.resolve(dependency)).href+"'"));}
   const reservation=createTcpServer();await new Promise(resolve=>reservation.listen(0,'127.0.0.1',resolve));const port=reservation.address().port;await new Promise(resolve=>reservation.close(resolve));
   child=spawn(process.execPath,[join(dir,'scripts/start-render-demo.mjs')],{env:{...process.env,...settings,PORT:String(port)},stdio:['ignore','pipe','pipe']});let output='';
   await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Demo startup timed out')),15000);child.stdout.on('data',chunk=>{output+=chunk;if(output.includes('Client demo ready:')){clearTimeout(timer);resolve()}});child.stderr.on('data',chunk=>{output+=chunk});child.once('exit',code=>{clearTimeout(timer);reject(Error('Demo exited: '+code+' '+output))})});
   const base='http://127.0.0.1:'+port;
-  for(const alias of ['customer','wholesale','vendor']){const response=await fetch(base+'/api/v1/customers/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:alias+'.demo@omart.test',password:settings.OMART_DEMO_PASSWORD})});assert.equal(response.status,200,alias);const account=(await response.json()).customer;if(alias!=='customer')assert.ok(account.partnerAccess.some(row=>row.role===(alias==='wholesale'?'wholesaler':'supplier')&&row.status==='Approved'));}
-  assert.ok(!output.includes(settings.OMART_ADMIN_PASSWORD));assert.ok(!output.includes(settings.OMART_DEMO_PASSWORD));assert.equal((await(await fetch(base+'/api/v1/products')).json()).length,8);
+  for(const email of ['customer.demo@omart.test','customer.preview@omart.test','wholesale.demo@omart.test','vendor.demo@omart.test','dealer.demo@omart.test','lab.demo@omart.test']){const response=await fetch(base+'/api/v1/customers/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:'removed-demo-password'})});assert.equal(response.status,401);}
+  const snapshot=JSON.parse(await readFile(join(dir,'.render-demo/data/store.json'),'utf8').catch(error=>{if(error.code==='ENOENT')return JSON.stringify({customers:[],partners:[]});throw error}));assert.equal(snapshot.customers.length,0);assert.equal(snapshot.partners.length,0);
+  assert.ok(!output.includes(settings.OMART_ADMIN_PASSWORD));assert.equal((await(await fetch(base+'/api/v1/products')).json()).length,8);
  }finally{if(child&&child.exitCode===null){child.kill();await new Promise(resolve=>child.once('exit',resolve))}await rm(dir,{recursive:true,force:true});}
 });
 

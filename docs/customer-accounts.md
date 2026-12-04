@@ -38,12 +38,8 @@ Build, contract, isolated API and server-rendered form checks cover these featur
 
 ## Stakeholder groups
 
-Business access has exactly two roles: **Wholesale / Dealer** (`wholesaler`) and **Vendor / Labs** (`supplier`). Each group has one shared demo login in `.local/stakeholder-access.json`; customer and admin remain separate. The former standalone dealer and lab demo accounts are disabled, with records preserved. Their business records are suspended. Wholesale and vendor demo accounts retain their passwords and serve the combined groups.
+Business access has two roles: **Wholesale / Dealer** (`wholesaler`) and **Vendor / Labs** (`supplier`). Customers and business users sign in with email codes sent to their own inboxes. Partner signup verifies the email before application submission; admin approval and business qualification are still required.
+
+Demo account provisioning and consolidation scripts have been removed. The disposable launcher creates a sample catalog only; it creates no customer or partner identities.
 
 Wholesale rules and dealer qualification: [Wholesale engine](wholesale-engine.md).
-
-## Demo login after a storage fallback
-
-If development falls back from MongoDB to local storage, the local store may not yet contain the demo accounts. The saved credential file is not an account database. Run `node scripts/provision-stakeholders.mjs --role wholesaler` to provision and verify only the Wholesale / Dealer demo login in the active store, using its existing saved password. The script also accepts `--role supplier` or `--role customer`; omitting the option checks all three demo groups.
-
-The script registers only a missing account. If an account already exists but rejects the saved password, it stops without changing that password or reactivating a disabled account. Previous customer/partner references are retained in the credential file's identity history when switching stores. It does not migrate MongoDB orders, dealer qualification, supplier accreditation or other business records into the local store.
