@@ -618,3 +618,16 @@
 .storefront .omart-hero-packs .omart-hero-photo-main{width:100%;margin:0}
 .storefront .omart-hero-packs .omart-hero-photo-main img{width:100%;max-width:100%;height:auto;aspect-ratio:3/2;object-fit:contain}
 @media(min-width:701px){.storefront .omart-hero-packs .omart-hero-inner{grid-template-columns:minmax(0,.85fr) minmax(0,1.35fr);gap:16px}}
+/* Reveal a clear shopping action on category hover and keyboard focus. */
+.storefront .category-collection .category-photo-card{transition:transform .5s cubic-bezier(.22,1,.36,1),box-shadow .5s cubic-bezier(.22,1,.36,1)}
+.storefront .category-collection .category-photo-copy{flex-direction:column;gap:12px}
+.storefront .category-collection .category-photo-image{transition:transform .7s cubic-bezier(.22,1,.36,1)}
+.storefront .category-collection .category-explore{display:block;font:600 13px/1.4 'DM Sans',sans-serif;color:#fff5de;opacity:0;transform:translateY(10px);transition:opacity .3s cubic-bezier(.22,1,.36,1),transform .5s cubic-bezier(.22,1,.36,1)}
+.storefront .category-collection .category-photo-card:focus-visible{transform:translateY(-5px);box-shadow:0 14px 28px #563c2429}
+.storefront .category-collection .category-photo-card:focus-visible .category-photo-image{transform:scale(1.08)}
+.storefront .category-collection .category-photo-card:focus-visible .category-explore{opacity:1;transform:translateY(0)}
+@media(hover:hover) and (pointer:fine){.storefront .category-collection .category-photo-card:hover{transform:translateY(-5px);box-shadow:0 14px 28px #563c2429}.storefront .category-collection .category-photo-card:hover .category-photo-image{transform:scale(1.08)}.storefront .category-collection .category-photo-card:hover .category-explore{opacity:1;transform:translateY(0)}}
+@media(hover:none){.storefront .category-collection .category-explore{opacity:1;transform:none;font-size:11px}.storefront .category-collection .category-photo-copy{gap:6px}.storefront .category-collection .category-photo-card:active{transform:scale(.98)}}
+@media(prefers-reduced-motion:reduce){.storefront .category-collection .category-photo-card,.storefront .category-collection .category-photo-image,.storefront .category-collection .category-explore{transition:none;transform:none!important}}
+.category-motion-slot{min-width:0;perspective:900px}
+.storefront .category-collection .category-motion-card{width:100%;transition:box-shadow .5s cubic-bezier(.22,1,.36,1)}

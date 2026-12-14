@@ -15,3 +15,28 @@
 .journey-detail p{margin:4px 0}.journey-detail a{color:#805224;font-weight:600}
 @media(max-width:700px){.storefront .omart-journey{grid-template-columns:1fr;gap:12px;padding:28px 0}.journey-intro{text-align:center}.journey-intro h2{font-size:26px;margin-bottom:8px}.journey-intro p{font-size:14px}.journey-steps{gap:8px;margin-top:0}.journey-step button{padding:7px 12px;font-size:13px}.journey-step p{font-size:11px;line-height:1.45}.journey-detail{padding:14px;font-size:13px}}
 @media(prefers-reduced-motion:reduce){.journey-step button{transition:none}.journey-step button:active{transform:none}}
+.journey-art{transform-origin:center;animation:journey-float 6s cubic-bezier(.45,0,.55,1) infinite;animation-play-state:paused}
+.journey-running .journey-art{animation-play-state:running}
+.journey-step button{transition:background .5s cubic-bezier(.22,1,.36,1),color .5s cubic-bezier(.22,1,.36,1),transform .5s cubic-bezier(.22,1,.36,1)}
+.journey-running .journey-step.selected button{transform:translateY(-4px)}
+.journey-motion-toggle{display:block;margin-top:16px;border:1px solid #d8c5a4;background:transparent;color:#6e522d;border-radius:20px;padding:8px 14px;min-height:40px;font:inherit;font-size:12px;cursor:pointer}
+.journey-motion-toggle:focus-visible{outline:3px solid #9c7134;outline-offset:4px}
+@keyframes journey-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@media(max-width:700px){.journey-motion-toggle{margin:12px auto 0}}
+@media(prefers-reduced-motion:reduce){.journey-art{animation:none}.journey-running .journey-step.selected button{transform:none}.journey-step button{transition:none}}
+/* Human-centred source-to-home journey. */
+.storefront .omart-journey.journey-human{display:block;padding:48px 0;color:#263e25}
+.journey-human .journey-intro{text-align:left;position:relative;max-width:720px;margin-bottom:24px}
+.journey-human .journey-intro h2{font:600 clamp(32px,4.5vw,62px)/1.08 'DM Sans',sans-serif;letter-spacing:-.04em;margin:12px 0 16px}
+.journey-human .journey-intro p{font-size:17px;line-height:1.6}
+.journey-human .journey-motion-toggle{margin-top:16px}
+.journey-scene-window{overflow:hidden;border-radius:8px}
+.journey-scene-pan{width:100%;transition:transform 1.4s cubic-bezier(.22,1,.36,1)}
+.journey-human .journey-art{width:100%;max-width:none;aspect-ratio:2/1;object-fit:cover;animation-name:journey-camera;animation-duration:9s}
+.journey-human .journey-steps{margin-top:16px;gap:24px}
+.journey-human .journey-step button{font-size:18px;padding:9px 24px;min-height:44px}
+.journey-human .journey-step p{font-size:14px;max-width:240px;margin-top:10px}
+.journey-image-note{font-size:10px;color:#807361;text-align:right;margin:18px 0 0}
+@keyframes journey-camera{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
+@media(max-width:700px){.storefront .omart-journey.journey-human{padding:28px 0}.journey-human .journey-intro{margin-bottom:18px}.journey-human .journey-intro h2{font-size:36px}.journey-human .journey-intro p{font-size:14px}.journey-human .journey-motion-toggle{margin:12px 0 0}.journey-scene-pan{width:200%;transform:translateX(var(--journey-pan))}.journey-human .journey-art{aspect-ratio:2/1}.journey-human .journey-steps{gap:6px;margin-top:14px}.journey-human .journey-step button{font-size:13px;padding:8px 10px}.journey-human .journey-step p{font-size:11px}.journey-image-note{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.journey-scene-pan{transition:none}.journey-human .journey-art{animation:none}}

@@ -9,7 +9,7 @@ function CollectionRow({title,description,products,category,add,offline,id,promo
  return <section className="home-collection" aria-labelledby={id}>
   <div className="collection-heading"><h2 id={id}>{title}</h2><div className="collection-controls"><button type="button" aria-label={'Scroll '+title+' left'} onClick={()=>move(-1)}>←</button><button type="button" aria-label={'Scroll '+title+' right'} onClick={()=>move(1)}>→</button></div></div>
   <div className="collection-track" ref={track} tabIndex={0} role="region" aria-label={title+' products'}>
-   {promotional&&<article className="collection-intro"><span className="collection-kicker">THE O’MART COLLECTION</span><h3>{title==='Bestsellers'?'Our most loved picks':category+' for every day'}</h3><p>{description}</p><a href="/store/#shop" data-shop-category={category||'bestsellers'}>Explore collection ↗</a><img src="/img/hero/updated-pantry-v2.webp" alt="" loading="lazy"/></article>}
+   {promotional&&<article className="collection-intro"><span className="collection-kicker">THE O’MART COLLECTION</span><h3>{title==='Bestsellers'?'Our most loved picks':category+' for every day'}</h3><p>{description}</p><a href="/store/#shop" data-shop-category={category||'bestsellers'}>Explore collection ↗</a><img src={title==='Bestsellers'?'/img/hero/collection-bestsellers-branded.webp':category==='Millets'?'/img/hero/collection-millets.webp':'/img/hero/updated-pantry-v2.webp'} alt="" loading="lazy"/></article>}
    {products.map(product=><ProductCard key={product.id} product={product} add={add} disabled={offline}/>)}
   </div>
  </section>;
