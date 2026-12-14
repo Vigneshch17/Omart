@@ -581,6 +581,13 @@
 }
 @media(max-width:359px){.storefront .shop-head-inner{padding-left:10px;padding-right:10px;column-gap:5px}.storefront .shop-brand strong{font-size:18px}.storefront .shop-brand small{display:none}.storefront .shop-brand img{width:29px;height:29px}.storefront .omart-hero-inner{padding-left:16px;padding-right:16px}.storefront .omart-hero-actions a{font-size:10px}}
 
+.storefront .omart-hero-packs .omart-hero-visual{padding:12px 0 26px;min-width:0}
+.storefront .omart-hero-packs .omart-hero-visual:before{display:none}
+.storefront .omart-hero-packs .omart-hero-photo-main{transform:none;border-radius:18px;background:#e8d6b9}
+.storefront .omart-hero-packs .omart-hero-photo-main img{width:100%;height:auto;aspect-ratio:3/2;object-fit:contain;display:block}
+.storefront .omart-hero-packs .omart-hero-photo-main figcaption{display:none}
+.storefront .omart-hero-packs .omart-hero-photo-note{bottom:5px;right:0}
+@media(max-width:700px){.storefront .omart-hero-packs .omart-hero-visual{width:100%;max-width:none;padding:0 0 22px}.storefront .omart-hero-packs .omart-hero-photo-main{border-radius:14px}.storefront .omart-hero-packs .omart-hero-photo-main img{aspect-ratio:3/2;height:auto;object-fit:contain}}
 .skip-to-content{position:fixed;top:8px;left:8px;z-index:10000;transform:translateY(-180%);padding:12px 18px;background:#fff;color:#754022;border:2px solid #a54519;border-radius:6px;font:600 16px system-ui}.skip-to-content:focus{transform:translateY(0);outline:3px solid #c96328;outline-offset:3px}
 
 .footer-brand .footer-address{max-width:350px;margin:16px 0;font-style:normal;font-size:13px;line-height:1.8;color:#d9c5b5;overflow-wrap:break-word}
@@ -591,3 +598,23 @@
 .storefront .footer-wordmark text{font-family:'Playfair Display',Georgia,serif;font-size:160px;font-weight:500;fill:none;stroke:#e6b77555;stroke-width:1;vector-effect:non-scaling-stroke}
 .storefront .shop-footer .footer-bottom{margin-top:8px;padding-top:14px;padding-bottom:18px}
 @media(max-width:700px){.storefront .footer-wordmark{margin-top:18px}.storefront .footer-wordmark text{stroke:#e6b77577;stroke-width:.7}.storefront .shop-footer .footer-bottom{margin-top:10px}}
+/* Blend the selected product still life into one continuous hero surface. */
+.storefront .omart-hero-packs{background:#f5ecde;color:#283525}
+.storefront .omart-hero-packs .omart-hero-inner{grid-template-columns:minmax(0,.9fr) minmax(0,1.2fr);gap:24px;min-height:0;padding-top:48px;padding-bottom:40px}
+.storefront .omart-hero-packs h1{color:#283525;font-size:clamp(48px,5.2vw,76px)}
+.storefront .omart-hero-packs h1 em{color:#966229}
+.storefront .omart-hero-packs .omart-hero-copy>p{color:#625a4c;font-size:16px}
+.storefront .omart-hero-packs .omart-hero-eyebrow,.storefront .omart-hero-packs .omart-hero-notes{color:#805b2c}
+.storefront .omart-hero-packs .omart-hero-notes li:before{color:#805b2c}
+.storefront .omart-hero-packs .omart-hero-primary{background:#a56e28;border-color:#a56e28;color:#fffaf0}
+.storefront .omart-hero-packs .omart-hero-secondary{color:#65451f;border-color:#b99766}
+.storefront .omart-hero-packs .omart-hero-actions a:focus-visible{outline-color:#805b2c}
+.storefront .omart-hero-packs .omart-hero-photo-main{border:0;border-radius:0;box-shadow:none;background:transparent;overflow:visible}
+.storefront .omart-hero-packs .omart-hero-photo-main img{mix-blend-mode:multiply;mask-image:linear-gradient(to right,transparent,#000 6%,#000 94%,transparent),linear-gradient(to bottom,transparent,#000 5%,#000 92%,transparent);mask-composite:intersect}
+.storefront .omart-hero-packs .omart-hero-photo-note{color:#776955}
+@media(max-width:700px){.storefront .omart-hero-packs .omart-hero-inner{display:flex;padding:28px 20px 22px;gap:16px}.storefront .omart-hero-packs h1{font-size:clamp(32px,9vw,48px)}.storefront .omart-hero-packs .omart-hero-copy>p{font-size:14px}.storefront .omart-hero-packs .omart-hero-visual{padding-top:0}.storefront .omart-hero-packs .omart-hero-photo-main{border-radius:0}}
+/* Let the hero image fill its grid column instead of the shared 440px cap. */
+.storefront .omart-hero-packs .omart-hero-visual{width:100%;max-width:none;margin:0;padding:0 0 20px;justify-self:stretch}
+.storefront .omart-hero-packs .omart-hero-photo-main{width:100%;margin:0}
+.storefront .omart-hero-packs .omart-hero-photo-main img{width:100%;max-width:100%;height:auto;aspect-ratio:3/2;object-fit:contain}
+@media(min-width:701px){.storefront .omart-hero-packs .omart-hero-inner{grid-template-columns:minmax(0,.85fr) minmax(0,1.35fr);gap:16px}}

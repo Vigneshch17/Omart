@@ -5,11 +5,11 @@ import './home-collections.css';
 
 function CollectionRow({title,description,products,category,add,offline,id,promotional=true}) {
  const track=useRef(null);
- function move(direction){const el=track.current;if(el)el.scrollBy({left:direction*el.clientWidth*.8,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}
+ function move(direction){const el=track.current,card=el?.firstElementChild;if(!card)return;const gap=parseFloat(getComputedStyle(el).columnGap)||0,step=card.getBoundingClientRect().width+gap,visible=Math.max(1,Math.floor((el.clientWidth+gap+1)/step));el.scrollBy({left:direction*step*visible,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}
  return <section className="home-collection" aria-labelledby={id}>
   <div className="collection-heading"><h2 id={id}>{title}</h2><div className="collection-controls"><button type="button" aria-label={'Scroll '+title+' left'} onClick={()=>move(-1)}>←</button><button type="button" aria-label={'Scroll '+title+' right'} onClick={()=>move(1)}>→</button></div></div>
   <div className="collection-track" ref={track} tabIndex={0} role="region" aria-label={title+' products'}>
-   {promotional&&<article className="collection-intro"><span className="collection-kicker">THE O’MART COLLECTION</span><h3>{title==='Bestsellers'?'Our most loved picks':category+' for every day'}</h3><p>{description}</p><a href="#shop" data-shop-category={category||'bestsellers'}>Explore collection ↗</a><img src="/img/hero/updated-pantry-v2.webp" alt="" loading="lazy"/></article>}
+   {promotional&&<article className="collection-intro"><span className="collection-kicker">THE O’MART COLLECTION</span><h3>{title==='Bestsellers'?'Our most loved picks':category+' for every day'}</h3><p>{description}</p><a href="/store/#shop" data-shop-category={category||'bestsellers'}>Explore collection ↗</a><img src="/img/hero/updated-pantry-v2.webp" alt="" loading="lazy"/></article>}
    {products.map(product=><ProductCard key={product.id} product={product} add={add} disabled={offline}/>)}
   </div>
  </section>;
@@ -27,7 +27,7 @@ function MobileCategories({products,add,offline}){
 export default function Catalog({products,loading,error,refresh,category,setCategory,query,add,offline=false}) {
  const mobile=useMobileCatalog();
  const categories=[...new Set(products.map(p=>p.category))];
- const fullView=typeof window!=='undefined'&&window.location.hash==='#shop'||category!=='all'||Boolean(query.trim());
+ const fullView=typeof window!=='undefined'&&(window.location.hash==='#shop'||new URLSearchParams(window.location.search).get('catalog')==='1')||category!=='all'||Boolean(query.trim());
  const {bestsellers,category:featuredCategory,featured}=homeCollections(products);
  const shown=products.filter(p=>(category==='all'||category==='bestsellers'?category==='all'||p.bestseller===true:p.category===category)&&(!query||`${p.name} ${p.category} ${p.sku}`.toLowerCase().includes(query.trim().toLowerCase())));
  return <section className="shop-section" id={fullView?'shop':'home-collections'}>

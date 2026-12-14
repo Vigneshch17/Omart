@@ -1,4 +1,4 @@
-export default function Hero(){return (<section className="omart-hero" id="home" aria-labelledby="omartHeroTitle">
+export default function Hero(){return (<section className="omart-hero omart-hero-packs" id="home" aria-labelledby="omartHeroTitle">
 <div className="omart-hero-inner">
 <div className="omart-hero-copy">
 <div className="omart-hero-eyebrow"><span></span> THE O’MART WAY OF EVERYDAY LIVING</div>
@@ -8,7 +8,7 @@ export default function Hero(){return (<section className="omart-hero" id="home"
 <ul className="omart-hero-notes" aria-label="Explore OMart"><li>Millets, dals &amp; flours</li><li>Spices, seeds &amp; dry fruits</li><li>Jaggery &amp; wholesome snacks</li></ul>
 </div>
 <div className="omart-hero-visual">
-<figure className="omart-hero-photo-main"><img src="/img/hero/updated-pantry-v2.webp" alt="Millets, dals, flours, spices, dry fruits, seeds, jaggery and chikki arranged on warm sandstone" width="1120" height="1400" fetchpriority="high" decoding="async" /><figcaption>THE GOODNESS OF EVERYDAY</figcaption></figure>
+<figure className="omart-hero-photo-main"><img src="/img/hero/omart-pantry-packs-v3.webp" alt="O’Mart groundnut, white jowar and pearl millet packs with honey and bowls of grains" width="1536" height="1024" fetchpriority="high" decoding="async" /><figcaption>THE GOODNESS OF EVERYDAY</figcaption></figure>
 <span className="omart-hero-photo-note">AI-generated illustrative imagery</span>
 </div>
 </div>

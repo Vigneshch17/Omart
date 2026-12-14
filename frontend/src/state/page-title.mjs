@@ -6,5 +6,6 @@ export function pageTitle(route,product){
  if(route.checkout)return 'Checkout | O’Mart';
  if(route.tracking)return 'Track your order | O’Mart';
  if(route.productId)return (product?.name||'Product unavailable')+' | O’Mart';
+ if(route.catalog)return 'Shop all products | O’Mart';
  return 'O’Mart Organic — Naturally good';
 }

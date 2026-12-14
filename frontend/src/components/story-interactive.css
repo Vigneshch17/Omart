@@ -1,0 +1,17 @@
+.storefront .omart-journey{display:grid;grid-template-columns:minmax(180px,.7fr) minmax(0,2fr);align-items:center;gap:24px;padding:40px 0;color:#243b2d}
+.journey-intro h2{font:700 clamp(24px,2.4vw,34px)/1.2 'DM Sans',sans-serif;margin:0 0 12px}
+.journey-intro p{font-size:15px;line-height:1.5;margin:0}
+.journey-content{min-width:0}
+.journey-art{display:block;width:100%;height:auto;mix-blend-mode:multiply}
+.journey-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:-10px;position:relative}
+.journey-step{text-align:center}
+.journey-step button{border:1px solid transparent;border-radius:24px;background:#f4d99b;color:#243225;padding:7px 24px;min-height:40px;font:600 14px 'DM Sans',sans-serif;cursor:pointer;transition:background .3s cubic-bezier(.22,1,.36,1),color .3s cubic-bezier(.22,1,.36,1)}
+.journey-step button:hover,.journey-step.selected button{background:#8a632b;color:#fff9eb}
+.journey-step button:active{transform:scale(.98)}
+.journey-step button:focus-visible{outline:3px solid #9c7134;outline-offset:4px}
+.journey-step p{font-size:13px;line-height:1.4;margin:8px auto 0;max-width:160px}
+.journey-detail:empty{display:none}
+.journey-detail{margin:20px 0 0;padding:16px 20px;background:#f4ecde;border-radius:8px;font-size:14px;line-height:1.6}
+.journey-detail p{margin:4px 0}.journey-detail a{color:#805224;font-weight:600}
+@media(max-width:700px){.storefront .omart-journey{grid-template-columns:1fr;gap:12px;padding:28px 0}.journey-intro{text-align:center}.journey-intro h2{font-size:26px;margin-bottom:8px}.journey-intro p{font-size:14px}.journey-steps{gap:8px;margin-top:0}.journey-step button{padding:7px 12px;font-size:13px}.journey-step p{font-size:11px;line-height:1.45}.journey-detail{padding:14px;font-size:13px}}
+@media(prefers-reduced-motion:reduce){.journey-step button{transition:none}.journey-step button:active{transform:none}}
