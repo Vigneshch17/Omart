@@ -110,7 +110,7 @@ In Render, create or open a **Web Service** connected to this repository. Use th
 | Language/runtime | Node |
 | Root directory | Leave blank (repository root) |
 | Build command | `npm ci --include=dev && npm run build` |
-| Start command | `npm start` |
+| Start command | `node server.mjs` |
 | Health check path | `/api/v1/health/ready` |
 | Node version | A supported Node version satisfying `>=22.12.0`; pin it in Render if needed |
 
