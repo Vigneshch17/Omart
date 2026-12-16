@@ -100,17 +100,69 @@ On Render or another host with an ephemeral filesystem, new uploads can disappea
 
 ## Deploy on Render
 
-Deploy the complete repository as a Node.js web service:
+### Service settings
 
-- **Build command:** `npm ci && npm run build`
-- **Start command:** `npm start`
-- Set `NODE_ENV=production`, `OMART_STORAGE_MODE=mongo`, `MONGODB_URI`, `OMART_PUBLIC_ORIGIN=https://omart.onrender.com` (or your actual HTTPS origin), and the admin password.
-- Configure email delivery, payment credentials and persistent upload storage as needed.
-- Permit the service to connect to Atlas through the appropriate database user and network access configuration.
+In Render, create or open a **Web Service** connected to this repository. Use these settings for a native Node deployment:
 
-Production requires an explicit storage mode and HTTPS public origin. When MongoDB is required and unavailable, startup fails rather than silently switching catalogs. An empty production database starts without sample products unless `OMART_SEED_DEMO=1` is explicitly enabled.
+| Setting | Value |
+| --- | --- |
+| Branch | `main` |
+| Language/runtime | Node |
+| Root directory | Leave blank (repository root) |
+| Build command | `npm ci --include=dev && npm run build` |
+| Start command | `npm start` |
+| Health check path | `/api/v1/health/ready` |
+| Node version | A supported Node version satisfying `>=22.12.0`; pin it in Render if needed |
 
-See [deployment details](docs/deployment.md). The [disposable client demo](docs/render-client-demo.md) uses temporary storage and does not provision customer or partner accounts; it is unsuitable for durable business data.
+The build installs development dependencies explicitly because Vite is needed even when `NODE_ENV=production`. Deploy the backend and frontend together; do not use a Static Site or set the root directory to `frontend`. Let Render supply `PORT`; the server reads it automatically.
+
+### Required environment variables
+
+Enter values directly in Render’s Environment settings, without surrounding quote characters. Do not upload the local `.env` file to GitHub.
+
+| Variable | Value or purpose |
+| --- | --- |
+| `NODE_ENV` | `production` |
+| `OMART_STORAGE_MODE` | `mongo` |
+| `MONGODB_URI` | Your Atlas connection string with an authorised database user |
+| `OMART_PUBLIC_ORIGIN` | `https://omart.onrender.com`, or the actual HTTPS origin; no `/store/` path |
+| `OMART_ADMIN_PASSWORD` | A unique secret of at least 12 characters |
+| `OMART_SEED_DEMO` | `0` for the business store |
+| `VITE_DEMO_MODE` | `false` for normal checkout; rebuild when changing it |
+
+The application currently selects the MongoDB database named `omart`. Check Atlas Database Access permissions and allow the service’s outbound connections in Atlas Network Access. MongoDB connection failure stops production startup; it does not switch to a local catalog.
+
+For email-code login with Brevo, also set `OMART_EMAIL_PROVIDER=brevo`, `OMART_BREVO_API_KEY` and `OMART_MAIL_FROM` using a verified sender. Set `OMART_MAIL_REPLY_TO` if needed. See [email configuration](docs/welcome-email.md).
+
+For Razorpay, set `OMART_RAZORPAY_KEY_ID`, `OMART_RAZORPAY_KEY_SECRET` and `OMART_RAZORPAY_WEBHOOK_SECRET`. Use Test Mode keys for testing. Configure the matching webhook at `https://omart.onrender.com/api/v1/payments/razorpay/webhook` with `payment.captured` and `order.paid`; substitute your real origin when different. See [Razorpay setup](docs/razorpay.md). Staff role credentials are configured separately as described in [staff setup](docs/staff-dashboards.md).
+
+### Preserve uploaded media
+
+Atlas currently preserves database records only. With the current native Node source layout, uploads are written beneath `/opt/render/project/src/media`.
+
+To keep uploads across restarts/deploys, attach a persistent disk to a **paid Render service** and mount it at **`/opt/render/project/src/media`**. Only files under the mount path persist. Copy any existing uploads into durable storage separately; mounting an empty disk does not restore lost files. Back up existing media before making storage changes.
+
+A disk mounted at `/var/data` does not automatically protect uploads in this app, and setting `OMART_DATA_DIR` does not change the media path. Render Free does not support persistent disks. Until GridFS or external media storage is implemented, free hosting cannot provide durable new uploads. See [Render persistent disks](https://render.com/docs/disks).
+
+### Deploy and verify
+
+1. Save the settings and deploy the latest `main` commit. If auto-deploy is enabled, later pushes can trigger deployments automatically.
+2. Confirm the build completes and the logs show a MongoDB connection, then wait for Render’s live status.
+3. Check `https://omart.onrender.com/api/v1/health/ready` and open `https://omart.onrender.com/store/` using your service’s actual hostname.
+4. Check email-code login, catalog images and a controlled Test Mode checkout. Verify new uploads survive a redeploy only after durable storage has been configured.
+
+An empty production database remains empty unless sample seeding is explicitly enabled. No customer or partner demo accounts are automatically created.
+
+### Common deployment problems
+
+- **Vite not found:** use the build command above with `--include=dev`.
+- **Configured MongoDB is unavailable:** check Atlas user permissions, network access, connection-string password encoding and whether the cluster is running. Do not change to local storage to conceal a database outage.
+- **Email-code login fails:** confirm the provider key, verified sender and email configuration; inspect provider/server errors.
+- **Images disappear after deployment:** database persistence does not preserve `media/`; configure the disk or implement external file storage.
+- **Old frontend remains visible:** check the deployed commit and build status, then refresh the browser. `VITE_` changes require a new build.
+- **Requests rejected after a domain change:** update `OMART_PUBLIC_ORIGIN` to the new plain HTTPS origin and update external webhook URLs.
+
+These are deployment instructions, not confirmation that a specific Render service has these settings. See [runtime and backup details](docs/deployment.md) and [Render Node deployment guidance](https://render.com/docs/deploy-node-express-app). The [disposable client demo](docs/render-client-demo.md) uses temporary storage and is unsuitable for durable business data.
 
 ## Checks and backups
 
