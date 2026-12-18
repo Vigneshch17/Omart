@@ -9,8 +9,9 @@ export function createR2Media(env){
  if(configured.some(Boolean)&&!configured.every(Boolean))throw new Error('Configure all OMART_R2_ACCOUNT_ID, OMART_R2_BUCKET, OMART_R2_ACCESS_KEY_ID and OMART_R2_SECRET_ACCESS_KEY values together.');
  if(!configured.every(Boolean))return null;
  const account=env.OMART_R2_ACCOUNT_ID.trim(),bucket=env.OMART_R2_BUCKET.trim();
+ if(!/^[a-f0-9]{32}$/i.test(account))throw new Error('OMART_R2_ACCOUNT_ID must be the 32-character Cloudflare Account ID, not an endpoint URL.');
  if(!/^[a-z0-9-]{3,63}$/.test(bucket))throw new Error('OMART_R2_BUCKET must be a valid bucket name.');
- const client=new S3Client({region:'auto',endpoint:`https://${account}.r2.cloudflarestorage.com`,credentials:{accessKeyId:env.OMART_R2_ACCESS_KEY_ID,secretAccessKey:env.OMART_R2_SECRET_ACCESS_KEY}});
+ const client=new S3Client({region:'auto',endpoint:`https://${account}.r2.cloudflarestorage.com`,forcePathStyle:true,credentials:{accessKeyId:env.OMART_R2_ACCESS_KEY_ID,secretAccessKey:env.OMART_R2_SECRET_ACCESS_KEY}});
  return{
   async put(key,body,contentType){if(!keyPattern.test(key))throw fail('Invalid media object key.',400);await client.send(new PutObjectCommand({Bucket:bucket,Key:key,Body:body,ContentType:contentType,CacheControl:'public, max-age=86400'}));},
   async stream(req,res,key){

@@ -99,6 +99,8 @@ Product image and video uploads from Admin and Media Manager use Cloudflare R2 w
 
 New uploads go to R2 after configuration. Existing product image and video objects remain in local storage until migrated. The public storefront falls back to local files for objects not found in R2, so they can be copied to the bucket without changing catalog URLs. R2 credentials belong in the Render service environment, never in the browser or repository.
 
+To bulk-migrate the existing local product media while keeping its current object keys and catalog URLs, place the four `OMART_R2_*` values from Render in your ignored local `.env` file, then run `npm run migrate:media-to-r2` to preview the files and `npm run migrate:media-to-r2 -- --apply` to upload them. The script uploads matching files from `media/products/` and `img/uploaded-products/`; it does not delete or change local files. Never commit `.env`.
+
 Changing `OMART_STORAGE_MODE` to `mongo` does not move uploaded files into MongoDB. `OMART_DATA_DIR` controls local data files; it does not relocate the upload folder. Atlas GridFS is not implemented.
 
 On Render or another host with an ephemeral filesystem, new uploads can disappear after a restart or redeploy. Configure durable media storage before relying on uploads in production. Back up the database and uploaded files separately; the local data backup command does not replace an upload or Atlas backup.

@@ -18,7 +18,8 @@
     "pretest": "npm run build",
     "backup:local": "node scripts/backup-local.mjs",
     "restore:local": "node scripts/restore-local.mjs",
-    "health": "node scripts/healthcheck.mjs"
+    "health": "node scripts/healthcheck.mjs",
+    "migrate:media-to-r2": "node scripts/migrate-product-media-to-r2.mjs"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^5.2.0",
