@@ -1,6 +1,6 @@
-import {GetObjectCommand,HeadObjectCommand,PutObjectCommand,S3Client} from '@aws-sdk/client-s3';
+import {DeleteObjectCommand,GetObjectCommand,HeadObjectCommand,PutObjectCommand,S3Client} from '@aws-sdk/client-s3';
 
-const keyPattern=/^[a-f0-9]{32}\.(?:webp|mp4|webm)$/;
+const keyPattern=/^(?:reviews\/)?[a-f0-9]{32}\.(?:webp|jpg|mp4|webm)$/;
 const fail=(message,status)=>Object.assign(new Error(message),{status});
 
 export function createR2Media(env){
@@ -14,12 +14,13 @@ export function createR2Media(env){
  const client=new S3Client({region:'auto',endpoint:`https://${account}.r2.cloudflarestorage.com`,forcePathStyle:true,credentials:{accessKeyId:env.OMART_R2_ACCESS_KEY_ID,secretAccessKey:env.OMART_R2_SECRET_ACCESS_KEY}});
  return{
   async put(key,body,contentType){if(!keyPattern.test(key))throw fail('Invalid media object key.',400);await client.send(new PutObjectCommand({Bucket:bucket,Key:key,Body:body,ContentType:contentType,CacheControl:'public, max-age=86400'}));},
+  async delete(key){if(!keyPattern.test(key))return;await client.send(new DeleteObjectCommand({Bucket:bucket,Key:key}));},
   async stream(req,res,key){
    if(!keyPattern.test(key))throw fail('Media not found.',404);
    const common={Bucket:bucket,Key:key};
    let meta;
    try{meta=await client.send(new HeadObjectCommand(common))}catch(error){if(['NotFound','NoSuchKey','NoSuchObject','404'].includes(error.name)||error.$metadata?.httpStatusCode===404)throw fail('Media not found.',404);throw error}
-   const type=meta.ContentType||({'webp':'image/webp','mp4':'video/mp4','webm':'video/webm'}[key.split('.').at(-1)]);
+   const type=meta.ContentType||({'webp':'image/webp','jpg':'image/jpeg','mp4':'video/mp4','webm':'video/webm'}[key.split('.').at(-1)]);
    const headers={'Content-Type':type,'Accept-Ranges':'bytes','Cache-Control':'public, max-age=86400','X-Content-Type-Options':'nosniff'};
    const size=meta.ContentLength||0;let range;
    if(req.headers.range){const match=/^bytes=(\d*)-(\d*)$/.exec(req.headers.range);if(!match||!match[1]&&!match[2]){res.writeHead(416,{'Content-Range':`bytes */${size}`});return res.end()}

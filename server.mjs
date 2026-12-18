@@ -269,7 +269,7 @@ const server = createServer(async (req, res) => {
       if(req.method==='POST'){
         const account=await customerSession(req);if(!account)return json(res,401,{error:'Sign in to write a review.'});
         if(!partnerRate(req,'product-review',20))return json(res,429,{error:'Too many reviews. Try again in a minute.'});
-        try{return json(res,200,await saveProductReview(productId,account,await readBody(req,22*1024*1024),{store:images=>storeReviewPhotos(root,images),remove:urls=>removeReviewPhotos(root,urls)}))}catch(error){return json(res,error.status||(error.code?503:400),{error:error.code?'Your review could not be saved. Please retry.':error.message})}
+        try{return json(res,200,await saveProductReview(productId,account,await readBody(req,22*1024*1024),{store:images=>storeReviewPhotos(root,images,mediaStorage),remove:urls=>removeReviewPhotos(root,urls,mediaStorage)}))}catch(error){return json(res,error.status||(error.code?503:400),{error:error.code?'Your review could not be saved. Please retry.':error.message})}
       }
       return json(res,405,{error:'Method not allowed.'});
     }
@@ -348,7 +348,7 @@ const server = createServer(async (req, res) => {
       if(!requireAdmin(req,res))return;
       if(req.method!=='POST')return json(res,405,{error:'Method not allowed.'});
       if(!partnerRate(req,'video-upload',10))return json(res,429,{error:'Too many uploads. Try again in a minute.'});
-      try{return json(res,201,await uploadProductVideo(req,root))}catch(error){return json(res,error.status||500,{error:error.status?error.message:'The video could not be uploaded. Please retry.'})}
+      try{return json(res,201,await uploadProductVideo(req,root,mediaStorage))}catch(error){return json(res,error.status||500,{error:error.status?error.message:'The video could not be uploaded. Please retry.'})}
     }
     if (url.pathname === '/api/admin/products') {
       if (!requireAdmin(req, res)) return;
@@ -374,6 +374,8 @@ const server = createServer(async (req, res) => {
     if (url.pathname === '/admin.html') {const params=new URLSearchParams(url.search);params.set('admin','1');res.writeHead(302,{Location:'/store/?'+params.toString(),'Cache-Control':'no-cache'});return res.end();}
     const productMedia=/^\/media\/products\/([a-f0-9]{32}\.(?:webp|mp4|webm))$/.exec(url.pathname);
     if(productMedia&&mediaStorage){try{return await mediaStorage.stream(req,res,productMedia[1])}catch(error){if(error.status!==404)throw error}}
+    const reviewMedia=/^\/media\/reviews\/([a-f0-9]{32}\.jpg)$/.exec(url.pathname);
+    if(reviewMedia&&mediaStorage){try{return await mediaStorage.stream(req,res,'reviews/'+reviewMedia[1])}catch(error){if(error.status!==404)throw error}}
     // All public storefront entry points use the same built application.
     const relative = ['/', '/index.html', '/store/'].includes(url.pathname) ? 'frontend/dist/index.html' : url.pathname.startsWith('/store/assets/') ? 'frontend/dist/assets/' + decodeURIComponent(url.pathname.slice('/store/assets/'.length)) : url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname.slice(1));
     const file = resolve(root, relative);

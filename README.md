@@ -86,24 +86,24 @@ See [email setup](docs/welcome-email.md) and [Razorpay integration](docs/razorpa
 
 ## Database and uploaded media
 
-MongoDB stores commerce records and media URLs. **Uploaded files are currently stored on the application server, not in Atlas/GridFS.**
+MongoDB stores commerce records and media URLs; it does not store uploaded file bytes. See the [database and storage overview](docs/database-overview.md) for collections, local fallback behavior, R2 configuration, migration, and backup guidance.
 
 | Content | Filesystem location |
 | --- | --- |
-| Product images and videos | `media/products/` |
-| Review photos | `media/reviews/` |
+| Product images and videos | Cloudflare R2 when configured; otherwise `media/products/` |
+| Customer review photos | Cloudflare R2 when configured; otherwise `media/reviews/` |
 | Bundled historical product-photo fallback | `img/uploaded-products/` |
 | Versioned website illustrations and promotional images | `img/hero/` |
 
-Product image and video uploads from Admin and Media Manager use Cloudflare R2 when all four `OMART_R2_*` variables are configured. Create an R2 S3 API token scoped to the media bucket with Object Read & Write permission. Media stays private in R2 and is served by O’Mart at its existing `/media/products/<object-key>` URLs, including byte-range video playback. MongoDB continues to store product records and these stable URLs. If all R2 variables are blank, local media storage remains enabled. Partial R2 configuration prevents server startup.
+Product image and video uploads from Admin and Media Manager, plus customer review photos, use Cloudflare R2 when all four `OMART_R2_*` variables are configured. Create an R2 S3 API token scoped to the media bucket with Object Read & Write permission. Product media is served through `/media/products/<object-key>` and review photos through `/media/reviews/<object-key>`. The bucket stays private; O’Mart streams objects, including byte-range video playback. MongoDB stores product/review records and their stable URLs. The existing product media was migrated to R2; run the migration script to include any older review photos. If all R2 variables are blank, local media storage remains enabled. Partial R2 configuration prevents server startup.
 
-New uploads go to R2 after configuration. Existing product image and video objects remain in local storage until migrated. The public storefront falls back to local files for objects not found in R2, so they can be copied to the bucket without changing catalog URLs. R2 credentials belong in the Render service environment, never in the browser or repository.
+New uploads go to R2 after configuration. R2 credentials belong in the Render service environment, never in the browser or repository.
 
-To bulk-migrate the existing local product media while keeping its current object keys and catalog URLs, place the four `OMART_R2_*` values from Render in your ignored local `.env` file, then run `npm run migrate:media-to-r2` to preview the files and `npm run migrate:media-to-r2 -- --apply` to upload them. The script uploads matching files from `media/products/` and `img/uploaded-products/`; it does not delete or change local files. Never commit `.env`.
+To bulk-migrate existing local product and review media while keeping their URLs, place the four `OMART_R2_*` values from Render in your ignored local `.env` file, then run `npm run migrate:media-to-r2` to preview and `npm run migrate:media-to-r2 -- --apply` to upload. It scans `media/products/`, `img/uploaded-products/`, and `media/reviews/`; it does not delete local files. Never commit `.env`.
 
 Changing `OMART_STORAGE_MODE` to `mongo` does not move uploaded files into MongoDB. `OMART_DATA_DIR` controls local data files; it does not relocate the upload folder. Atlas GridFS is not implemented.
 
-On Render or another host with an ephemeral filesystem, new uploads can disappear after a restart or redeploy. Configure durable media storage before relying on uploads in production. Back up the database and uploaded files separately; the local data backup command does not replace an upload or Atlas backup.
+Private vendor attachments still use local filesystem storage and are not covered by the R2 migration. On Render or another host with an ephemeral filesystem, such files can disappear after a restart or redeploy. Customer review video uploads are not currently supported. Back up the database and uploaded files separately; the local data backup command does not replace an upload or Atlas backup.
 
 ## Deploy on Render
 

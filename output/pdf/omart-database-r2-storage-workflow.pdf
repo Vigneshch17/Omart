@@ -1,0 +1,410 @@
+%PDF-1.4
+%OMART
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [6 0 R 8 0 R 10 0 R 12 0 R] /Count 4 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Length 5806 >>
+stream
+0.10 0.25 0.20 rg
+BT /F2 9 Tf 52 758 Td (O'MART ORGANIC  |  DATABASE GUIDE) Tj ET
+0.7 w 52 750 m 560 750 l S
+0.10 0.25 0.20 rg
+BT /F2 17 Tf 52 736 Td (O'Mart Database and Data Storage) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 709 Td (This document describes where O'Mart stores catalog, customer, order, partner, and uploaded media) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 695.5 Td (data, and how local development differs from production.) Tj ET
+0.10 0.25 0.20 rg
+BT /F2 12 Tf 52 676 Td (At a glance) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 8.4 Tf 56 656 Td (Data | MongoDB mode | Local mode | Notes) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 8.4 Tf 56 639.6 Td (Products and catalog | `products` collection | `data/store.json` and `data/products.json` | The JSON) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 8.4 Tf 56 627.2 Td (catalog file is also maintained as a local snapshot.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 8.4 Tf 56 610.8000000000001 Td (Orders | `orders` collection | `data/store.json` | Includes checkout and payment state.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 8.4 Tf 56 594.4000000000001 Td (Customers and partner records | `customers`, `partners`, `partnerRequests` | `data/store.json` | Includes) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 8.4 Tf 56 582.0000000000001 Td (wholesale/vendor application and account data.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 8.4 Tf 56 565.6000000000001 Td (Reviews and saved carts | `reviews`, `customerCarts` | `data/store.json` | Saved carts are separate from) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 8.4 Tf 56 553.2000000000002 Td (the browser's transient cart state.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 8.4 Tf 56 536.8000000000002 Td (Vendor workspace | `vendorProducts`, `vendorAssets` | `data/store.json` | Private uploaded vendor files) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 8.4 Tf 56 524.4000000000002 Td (are stored separately from their metadata.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 8.4 Tf 56 508.0000000000002 Td (Partner pricing and staff credentials | `partnerMarginRules`, `staffCredentials` | `data/store.json`,) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 8.4 Tf 56 495.60000000000025 Td (`data/staff-credentials.json` | Staff passwords are stored as salted hashes.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 8.4 Tf 56 479.2000000000003 Td (Product images/videos and customer review photos | Cloudflare R2 when configured | R2 when configured;) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 8.4 Tf 56 466.8000000000003 Td (otherwise `media/products/` and `media/reviews/` | MongoDB stores media URLs/keys, not the media bytes.) Tj ET
+0.10 0.25 0.20 rg
+BT /F2 12 Tf 52 448.4000000000003 Td (Database workflow) Tj ET
+0.45 0.25 0.08 rg
+BT /F2 10.5 Tf 52 428.4000000000003 Td (1. Server startup and database selection) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 410.9000000000003 Td (1. The Node server reads environment variables from the host and, locally, loads .env values) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 397.8000000000003 Td (that are not already set in the process environment.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 380.7000000000003 Td (2. It validates OMART_STORAGE_MODE and the required production origin and credentials.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 363.60000000000025 Td (3. In MongoDB mode, it connects to the omart database, creates collection handles and indexes,) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 350.5000000000002 Td (and initializes the catalog. The application uses MongoDB-backed reads and writes for the) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 337.4000000000002 Td (active session.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 320.3000000000002 Td (4. In local mode, or development auto mode when MongoDB is unavailable, it loads the JSON) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 307.20000000000016 Td (snapshot under data/. Changes made in local fallback are not synchronized to Atlas later.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 290.10000000000014 Td (5. In production, a failed MongoDB connection stops startup. This avoids accepting orders into) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 277.0000000000001 Td (an unintended empty/local database.) Tj ET
+0.45 0.25 0.08 rg
+BT /F2 10.5 Tf 52 257.9000000000001 Td (2. Customer signup and sign-in) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 240.4000000000001 Td (1. A customer submits an email and account details through the storefront.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 223.3000000000001 Td (2. The server validates the request and creates an email verification challenge. Challenges) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 210.2000000000001 Td (are stored as hashes with an expiry and attempt limits; the email provider sends the one-time) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 197.1000000000001 Td (code.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 180.0000000000001 Td (3. After the code is verified, the customer record is written to customers \(or the local) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 166.90000000000012 Td (store\) and the server issues a customer session cookie.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 149.80000000000013 Td (4. Later sign-ins use a separate short-lived one-time-code challenge. The server verifies it,) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 136.70000000000013 Td (consumes it, and issues the session. Passwords are not required for the email-code customer) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 123.60000000000014 Td (flow.) Tj ET
+0.45 0.25 0.08 rg
+BT /F2 10.5 Tf 52 104.50000000000014 Td (3. Wholesale and vendor onboarding) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 87.00000000000014 Td (1. A person signs in or applies using the email-code flow and submits the relevant business) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 73.90000000000015 Td (details.) Tj ET
+0.45 0.42 0.37 rg
+0.7 w 52 40 m 560 40 l S
+BT /F1 8 Tf 52 25 Td (O'Mart database and storage overview) Tj ET
+BT /F1 8 Tf 512 25 Td (1) Tj ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 5 0 R >>
+endobj
+7 0 obj
+<< /Length 6051 >>
+stream
+0.10 0.25 0.20 rg
+BT /F2 9 Tf 52 758 Td (O'MART ORGANIC  |  DATABASE GUIDE) Tj ET
+0.7 w 52 750 m 560 750 l S
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 736 Td (2. The server records the account/application and its status in the partner/customer records.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 722.9 Td (Vendor workspace records are kept in vendorProducts; related vendor file metadata is kept in) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 709.8 Td (vendorAssets.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 692.6999999999999 Td (3. Admin reviews the application and updates its approval status. The server enforces approval) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 679.5999999999999 Td (on protected wholesale actions and vendor product submissions; hiding a button in the browser) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 666.4999999999999 Td (is not the access control.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 649.3999999999999 Td (4. Once approved, wholesale pricing and related partner settings are read from the partner and) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 636.2999999999998 Td (margin-rule records. Vendor submissions and review decisions update the vendor workspace) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 623.1999999999998 Td (records.) Tj ET
+0.45 0.25 0.08 rg
+BT /F2 10.5 Tf 52 604.0999999999998 Td (4. Catalog and product-media changes) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 586.5999999999998 Td (1. Admin or Media Manager requests the catalog through the staff API. The server returns) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 573.4999999999998 Td (product records and a catalog revision used to detect stale edits.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 556.3999999999997 Td (2. Product image/video bytes are validated and uploaded to R2 when configured \(otherwise to) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 543.2999999999997 Td (local media/products/\). Customer review photos are resized, converted to JPEG, and uploaded) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 530.1999999999997 Td (under the R2 reviews/ prefix when configured \(otherwise to local media/reviews/\).) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 513.0999999999997 Td (3. The product record is saved in the products collection with the stable) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 499.99999999999966 Td (/media/products/<object-key> URL, variants/SKUs, price, quantity, and merchandising fields.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 482.89999999999964 Td (4. The storefront requests that URL from O'Mart. O'Mart fetches the private R2 object and) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 469.7999999999996 Td (streams it to the browser; the browser does not receive R2 credentials.) Tj ET
+0.45 0.25 0.08 rg
+BT /F2 10.5 Tf 52 450.6999999999996 Td (5. Cart, order, and payment lifecycle) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 433.1999999999996 Td (1. The storefront builds a cart and sends the selected product IDs, variants, and quantities) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 420.09999999999957 Td (to the server.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 402.99999999999955 Td (2. The server reloads the current catalog and validates stock and prices. It calculates the) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 389.8999999999995 Td (order totals server-side; browser-submitted totals are not trusted.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 372.7999999999995 Td (3. On checkout, the server creates the order record in orders \(or the local store\), with a) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 359.6999999999995 Td (stable request key to make retries idempotent.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 342.59999999999945 Td (4. If Razorpay is used, the server creates the payment order. The client completes checkout) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 329.49999999999943 Td (with Razorpay, then the server verifies the payment signature. A signed Razorpay webhook can) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 316.3999999999994 Td (update payment status as events arrive.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 299.2999999999994 Td (5. Order and payment status are persisted on the server. The customer sees those statuses) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 286.19999999999936 Td (through authenticated order history/tracking. A payment callback is not treated as proof) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 273.09999999999934 Td (unless server verification passes.) Tj ET
+0.45 0.25 0.08 rg
+BT /F2 10.5 Tf 52 253.99999999999932 Td (6. Reviews and saved carts) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 236.49999999999932 Td (Verified customer actions are checked by the server before review records are written to reviews.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 222.99999999999932 Td (Saved customer carts are stored in customerCarts; cart reminders also use the customer's recorded) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 209.49999999999932 Td (consent. Review-photo bytes use R2 when configured. Private vendor attachments use separate local) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 195.99999999999932 Td (filesystem storage. Review video uploads are not currently supported.) Tj ET
+0.45 0.25 0.08 rg
+BT /F2 10.5 Tf 52 176.49999999999932 Td (Data-flow summary) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 158.99999999999932 Td (Storefront / admin -> Node API -> MongoDB Atlas \(business records\)) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 139.49999999999932 Td (Admin / Media Manager -> Node API -> Cloudflare R2 \(product image/video bytes\)) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 119.99999999999932 Td (Browser <- Node media route <- private R2 object) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 100.49999999999932 Td (When local JSON mode is active, business-record writes go to the local data/ snapshot instead of) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 86.99999999999932 Td (Atlas. R2 remains a separate media store if its variables are configured.) Tj ET
+0.45 0.42 0.37 rg
+0.7 w 52 40 m 560 40 l S
+BT /F1 8 Tf 52 25 Td (O'Mart database and storage overview) Tj ET
+BT /F1 8 Tf 512 25 Td (2) Tj ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 7 0 R >>
+endobj
+9 0 obj
+<< /Length 6244 >>
+stream
+0.10 0.25 0.20 rg
+BT /F2 9 Tf 52 758 Td (O'MART ORGANIC  |  DATABASE GUIDE) Tj ET
+0.7 w 52 750 m 560 750 l S
+0.10 0.25 0.20 rg
+BT /F2 12 Tf 52 736 Td (MongoDB Atlas) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 716 Td (The server connects to the database named omart using MONGODB_URI. MongoDB mode is selected with) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 702.5 Td (OMART_STORAGE_MODE=mongo. The app creates the required collections and indexes when it initializes.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 689 Td (Unique indexes protect key identifiers such as product, order, customer email, and review ownership.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 669.5 Td (Production should use MongoDB mode. If the configured production database cannot be reached, the) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 656 Td (server stops instead of silently switching to local data. In local development,) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 642.5 Td (OMART_STORAGE_MODE=auto can fall back to the local JSON store when MongoDB is unavailable. Check the) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 629 Td (server startup log to see which mode is active: a message that MongoDB is unavailable means the app) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 615.5 Td (is **not** reading or writing the Atlas database for that run.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 596 Td (For Atlas connectivity, verify that the cluster is running, the database user has appropriate) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 582.5 Td (access, the connection string is valid, and the connecting machine/service is permitted by Atlas) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 569 Td (Network Access. A developer's current public IP is commonly needed for a local connection; Render) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 555.5 Td (needs its outbound IPs or the network rule appropriate to the deployment. Do not use an unrestricted) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 542 Td (IP rule as a default.) Tj ET
+0.10 0.25 0.20 rg
+BT /F2 12 Tf 52 522.5 Td (Local JSON storage) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 502.5 Td (When MongoDB is not selected, O'Mart uses atomic JSON snapshots under data/ by default.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 489 Td (OMART_DATA_DIR can point the JSON store to another local directory. This is useful for development) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 475.5 Td (and isolated test setups, but it is not a shared multi-instance database. Keep the data directory) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 462 Td (private and out of Git; it can contain customer, order, and partner information.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 442.5 Td (Switching from local mode to MongoDB does not automatically migrate every JSON record. The current) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 429 Td (initialization path can seed an empty MongoDB product collection from the product snapshot, but that) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 415.5 Td (is not a complete migration of orders, customers, partners, reviews, carts, or other records. Plan) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 402 Td (and verify any data migration separately before switching a live store.) Tj ET
+0.10 0.25 0.20 rg
+BT /F2 12 Tf 52 382.5 Td (Product media in Cloudflare R2) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 362.5 Td (When all four OMART_R2_* variables are configured, O'Mart uploads product images and videos to the) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 349 Td (omart-product-media bucket and serves them through /media/products/<object-key>. Customer review) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 335.5 Td (photos go to the same bucket under the reviews/ object prefix and are served through) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 322 Td (/media/reviews/<object-key>. Catalog and review records in MongoDB keep the URLs/object keys; R2) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 308.5 Td (holds the bytes. The R2 bucket can remain private because the application fetches objects using its) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 295 Td (service credentials. Customer review video uploads are not currently supported by the review form.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 275.5 Td (Required settings:) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 256 Td (- OMART_R2_ACCOUNT_ID: the 32-character Cloudflare account ID, not the full endpoint URL.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 238.9 Td (- OMART_R2_BUCKET: the bucket name.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 221.8 Td (- OMART_R2_ACCESS_KEY_ID and OMART_R2_SECRET_ACCESS_KEY: credentials for an R2 S3 API token) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 208.70000000000002 Td (scoped to the required bucket access.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 189.60000000000002 Td (All four settings must be present together. If all are blank, product media uses media/products/ and) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 176.10000000000002 Td (review photos use media/reviews/ on local disk. A partial R2 configuration prevents startup. Never) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 162.60000000000002 Td (put these credentials in source control or share their values in screenshots or logs.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 143.10000000000002 Td (The migration command npm run migrate:media-to-r2 previews hashed product images/videos and review) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 129.60000000000002 Td (photos from media/products/, img/uploaded-products/, and media/reviews/; npm run migrate:media-to-r2) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 116.10000000000002 Td (-- --apply uploads them while retaining URLs and object keys \(review photos use the reviews/ R2) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 102.60000000000002 Td (prefix\). It does not delete local source files. The original product-media migration uploaded 110) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 89.10000000000002 Td (unique files \(about 24.1 MiB\); run the migration again to include any existing review photos and any) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 75.60000000000002 Td (media added since then.) Tj ET
+0.45 0.42 0.37 rg
+0.7 w 52 40 m 560 40 l S
+BT /F1 8 Tf 52 25 Td (O'Mart database and storage overview) Tj ET
+BT /F1 8 Tf 512 25 Td (3) Tj ET
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 9 0 R >>
+endobj
+11 0 obj
+<< /Length 3959 >>
+stream
+0.10 0.25 0.20 rg
+BT /F2 9 Tf 52 758 Td (O'MART ORGANIC  |  DATABASE GUIDE) Tj ET
+0.7 w 52 750 m 560 750 l S
+0.10 0.25 0.20 rg
+BT /F2 12 Tf 52 736 Td (Backups and recovery) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 716 Td (- Back up MongoDB records with an Atlas backup/export process appropriate to the cluster, and) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 702.9 Td (periodically verify that a restore works.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 685.8 Td (- Back up local JSON data separately when using local mode. npm run backup:local packages the) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 672.6999999999999 Td (local store; protect the resulting archive as sensitive data.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 655.5999999999999 Td (- Back up R2 media separately from the database. A database backup preserves references to) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 642.4999999999999 Td (images, not the image/video bytes.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 625.3999999999999 Td (- Preserve .env, database credentials, R2 credentials, customer data, and backups outside Git) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 612.2999999999998 Td (and restrict access to them.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 595.1999999999998 Td (- Before a storage-mode or deployment change, record the active mode, take the relevant) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.1 Tf 62 582.0999999999998 Td (backups, and verify the catalog, orders, account workflows, and product media afterward.) Tj ET
+0.10 0.25 0.20 rg
+BT /F2 12 Tf 52 562.9999999999998 Td (Troubleshooting) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 8.4 Tf 56 542.9999999999998 Td (Symptom | What to check) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 8.4 Tf 56 526.5999999999998 Td (Startup says MongoDB is unavailable and local mode is active | Atlas Network Access, cluster status,) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 8.4 Tf 56 514.1999999999998 Td (database user permissions, connection string, and `OMART_STORAGE_MODE`; restart after environment changes.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 8.4 Tf 56 497.79999999999984 Td (Local catalog differs from Atlas | The running process likely fell back to JSON mode. Check startup logs) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 8.4 Tf 56 485.39999999999986 Td (and reconnect before making edits; local JSON and Atlas are separate stores.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 8.4 Tf 56 468.9999999999999 Td (Product images or review photos are missing but catalog loads | Check all four local/Render R2 variables,) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 8.4 Tf 56 456.5999999999999 Td (especially that the account ID is only 32 characters; restart/redeploy after changing settings, then) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 8.4 Tf 56 444.19999999999993 Td (inspect the server error for a media request.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 8.4 Tf 56 427.79999999999995 Td (Existing media are missing after switching to R2 | Confirm objects exist in the configured bucket and that) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 8.4 Tf 56 415.4 Td (catalog object keys match. Re-run migration only if needed; the migration script retains keys.) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 8.4 Tf 56 399 Td (Media disappears in local-only mode | Product files are in `media/products/` and review photos in) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 8.4 Tf 56 386.6 Td (`media/reviews/`; local disk cleanup or a fresh checkout can omit ignored uploads. Use R2 or restore a) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 8.4 Tf 56 374.20000000000005 Td (media backup.) Tj ET
+0.10 0.25 0.20 rg
+BT /F2 12 Tf 52 355.80000000000007 Td (Related configuration) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 335.80000000000007 Td (See [Render deployment setup]\(../README.md#render-deployment\) and the .env.example file for) Tj ET
+0.16 0.18 0.16 rg
+BT /F1 9.5 Tf 52 322.30000000000007 Td (environment-variable names. Never commit .env.) Tj ET
+0.45 0.42 0.37 rg
+0.7 w 52 40 m 560 40 l S
+BT /F1 8 Tf 52 25 Td (O'Mart database and storage overview) Tj ET
+BT /F1 8 Tf 512 25 Td (4) Tj ET
+endstream
+endobj
+12 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 11 0 R >>
+endobj
+xref
+0 13
+0000000000 65535 f 
+0000000016 00000 n 
+0000000065 00000 n 
+0000000142 00000 n 
+0000000212 00000 n 
+0000000287 00000 n 
+0000006144 00000 n 
+0000006280 00000 n 
+0000012382 00000 n 
+0000012518 00000 n 
+0000018813 00000 n 
+0000018950 00000 n 
+0000022961 00000 n 
+trailer
+<< /Size 13 /Root 1 0 R >>
+startxref
+23099
+%%EOF
