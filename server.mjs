@@ -11,6 +11,7 @@ import {requireVendor} from './vendor-product-contract.mjs';
 import {uploadVendorAsset,serveVendorAsset,deleteVendorFile} from './vendor-assets.mjs';
 import {calculatePartnerMargin} from './partner-margin.mjs';
 import {uploadProductVideo,serveProductVideo} from './product-video.mjs';
+import {createR2Media} from './r2-media.mjs';
 import {storeReviewPhotos,removeReviewPhotos} from './review-photos.mjs';
 import {wholesalePrice,requireDealer,dealerSnapshot} from './wholesale-pricing.mjs';
 import {customerRegistration,passwordHash,checkPassword,customerPublic} from './customer-contract.mjs';
@@ -45,6 +46,7 @@ if (!password || password.length < 12) {
   process.exit(1);
 }
 const config=runtimeConfig(process.env);
+const mediaStorage=createR2Media(process.env);
 const staffPasswords=[process.env.OMART_DELIVERY_PASSWORD,process.env.OMART_MEDIA_PASSWORD].filter(Boolean);
 if(staffPasswords.some(value=>value.length<12||value===password)||new Set(staffPasswords).size!==staffPasswords.length)throw new Error('Staff passwords must be distinct, at least 12 characters, and different from the master admin password.');
 let shuttingDown=false;
@@ -102,7 +104,7 @@ async function handleAbandonedCarts(req,res,url){
     const abandonedMatch=/^\/api\/admin\/abandoned-carts(?:\/([^/]+)(?:\/(draft|opt-out))?)?$/.exec(url.pathname);
     if(abandonedMatch){const requested=Number(url.searchParams.get('delayMinutes')||process.env.OMART_ABANDONED_CART_MINUTES||60);if(!Number.isFinite(requested)||requested<1||requested>10080)return json(res,400,{error:'Choose a delay between 1 and 10,080 minutes.'});const options={delayMinutes:requested,origin:config.origin};try{if(abandonedMatch[2]==='opt-out'){if(req.method!=='PUT')return json(res,405,{error:'Method not allowed.'});const body=await readBody(req);if(body.optOut!==true)return json(res,400,{error:'Confirm the customer requested an opt-out.'});if(!await findCustomerCart(abandonedMatch[1]))return json(res,404,{error:'Cart not found.'});return json(res,200,await setCartReminderConsent(abandonedMatch[1],false))}if(abandonedMatch[2]==='draft'){if(req.method!=='GET')return json(res,405,{error:'Method not allowed.'});const view=await getAbandonedCartView(abandonedMatch[1],options);if(!view?.canFollowUp)return json(res,409,{error:'This cart is no longer eligible for WhatsApp follow-up.'});res.writeHead(302,{Location:view.whatsappUrl,'Cache-Control':'no-store'});return res.end()}if(req.method==='GET'&&!abandonedMatch[1])return json(res,200,{delayMinutes:requested,automaticSending:false,carts:await getAbandonedCarts(options)});if(req.method==='PUT'&&abandonedMatch[1]){const result=await updateAbandonedCart(abandonedMatch[1],await readBody(req),options);return json(res,result?200:404,result||{error:'Cart not found.'})}return json(res,405,{error:'Method not allowed.'})}catch(error){return json(res,error.status||(error.code?503:400),{error:error.code?'Cart follow-up is unavailable.':error.message})}}
 }
-const staffHandler=createStaffHandler({env:process.env,config,root,json,readBody,clientIp,requireAdmin,getStaffCredentials,saveStaffCredential,getProducts,catalogRevision,replaceProducts,getOrders,findOrder,updateOrder,uploadProductVideo,handleAbandonedCarts});
+const staffHandler=createStaffHandler({env:process.env,config,root,json,readBody,clientIp,requireAdmin,getStaffCredentials,saveStaffCredential,getProducts,catalogRevision,replaceProducts,getOrders,findOrder,updateOrder,uploadProductImage:(req,root)=>uploadProductImage(req,root,mediaStorage),uploadProductVideo:(req,root)=>uploadProductVideo(req,root,mediaStorage),handleAbandonedCarts});
 const welcomeMailer=createWelcomeMailer({env:process.env,claim:claimWelcomeEmail,complete:completeWelcomeEmail});
 const razorpay=createRazorpay(process.env);
 const paymentHandler=createPaymentHandler({gateway:razorpay,findOrder,mutateOrderPayment,customerSession,readBody,json,rate:partnerRate});
@@ -340,7 +342,7 @@ const server = createServer(async (req, res) => {
       if(!requireAdmin(req,res))return;
       if(req.method!=='POST')return json(res,405,{error:'Method not allowed.'});
       if(!partnerRate(req,'image-upload',10))return json(res,429,{error:'Too many uploads. Try again in a minute.'});
-      try{return json(res,201,await uploadProductImage(req,root))}catch(error){return json(res,error.status||400,{error:error.message})}
+      try{return json(res,201,await uploadProductImage(req,root,mediaStorage))}catch(error){return json(res,error.status||400,{error:error.message})}
     }
     if(url.pathname==='/api/admin/product-videos'){
       if(!requireAdmin(req,res))return;
@@ -370,6 +372,8 @@ const server = createServer(async (req, res) => {
     if (url.pathname === '/store') {res.writeHead(302,{Location:'/store/'+url.search,'Cache-Control':'no-cache'});return res.end();}
     if (url.pathname === '/product.html') {const params=new URLSearchParams(url.search);const id=params.get('id');params.delete('id');if(id)params.set('product',id);res.writeHead(302,{Location:'/store/?'+params.toString(),'Cache-Control':'no-cache'});return res.end();}
     if (url.pathname === '/admin.html') {const params=new URLSearchParams(url.search);params.set('admin','1');res.writeHead(302,{Location:'/store/?'+params.toString(),'Cache-Control':'no-cache'});return res.end();}
+    const productMedia=/^\/media\/products\/([a-f0-9]{32}\.(?:webp|mp4|webm))$/.exec(url.pathname);
+    if(productMedia&&mediaStorage){try{return await mediaStorage.stream(req,res,productMedia[1])}catch(error){if(error.status!==404)throw error}}
     // All public storefront entry points use the same built application.
     const relative = ['/', '/index.html', '/store/'].includes(url.pathname) ? 'frontend/dist/index.html' : url.pathname.startsWith('/store/assets/') ? 'frontend/dist/assets/' + decodeURIComponent(url.pathname.slice('/store/assets/'.length)) : url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname.slice(1));
     const file = resolve(root, relative);

@@ -72,6 +72,7 @@ Use [.env.example](.env.example) as the configuration reference. Store real valu
 | --- | --- |
 | Server | `PORT`, `OMART_PUBLIC_ORIGIN`, `OMART_ADMIN_PASSWORD` |
 | Database | `OMART_STORAGE_MODE`, `MONGODB_URI`, `OMART_DATA_DIR` |
+| Product media | `OMART_R2_ACCOUNT_ID`, `OMART_R2_BUCKET`, `OMART_R2_ACCESS_KEY_ID`, `OMART_R2_SECRET_ACCESS_KEY` |
 | Email | `OMART_EMAIL_PROVIDER`, `OMART_MAIL_FROM`, optional `OMART_MAIL_REPLY_TO` |
 | Brevo | `OMART_BREVO_API_KEY` with provider `brevo` |
 | Resend | `OMART_RESEND_API_KEY` with provider `resend` |
@@ -94,7 +95,11 @@ MongoDB stores commerce records and media URLs. **Uploaded files are currently s
 | Bundled historical product-photo fallback | `img/uploaded-products/` |
 | Versioned website illustrations and promotional images | `img/hero/` |
 
-Changing `OMART_STORAGE_MODE` to `mongo` does not move uploaded files into MongoDB. `OMART_DATA_DIR` controls local data files; it does not relocate the upload folder. Atlas GridFS and external object storage have been discussed but are **not implemented**.
+Product image and video uploads from Admin and Media Manager use Cloudflare R2 when all four `OMART_R2_*` variables are configured. Create an R2 S3 API token scoped to the media bucket with Object Read & Write permission. Media stays private in R2 and is served by O’Mart at its existing `/media/products/<object-key>` URLs, including byte-range video playback. MongoDB continues to store product records and these stable URLs. If all R2 variables are blank, local media storage remains enabled. Partial R2 configuration prevents server startup.
+
+New uploads go to R2 after configuration. Existing product image and video objects remain in local storage until migrated. The public storefront falls back to local files for objects not found in R2, so they can be copied to the bucket without changing catalog URLs. R2 credentials belong in the Render service environment, never in the browser or repository.
+
+Changing `OMART_STORAGE_MODE` to `mongo` does not move uploaded files into MongoDB. `OMART_DATA_DIR` controls local data files; it does not relocate the upload folder. Atlas GridFS is not implemented.
 
 On Render or another host with an ephemeral filesystem, new uploads can disappear after a restart or redeploy. Configure durable media storage before relying on uploads in production. Back up the database and uploaded files separately; the local data backup command does not replace an upload or Atlas backup.
 

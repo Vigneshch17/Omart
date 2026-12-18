@@ -5,12 +5,14 @@ import {randomBytes} from 'node:crypto';
 
 export const MAX_VIDEO_BYTES=50*1024*1024;
 const fail=(message,status)=>Object.assign(new Error(message),{status});
-export async function uploadProductVideo(req,root){
+export async function uploadProductVideo(req,root,mediaStorage=null){
  const type=String(req.headers['content-type']||'').split(';')[0].trim().toLowerCase();
  const extension={'video/mp4':'mp4','video/webm':'webm'}[type];
  if(!extension){req.resume();throw fail('Upload an MP4 or WebM video.',415)}
  if(Number(req.headers['content-length'])>MAX_VIDEO_BYTES){req.resume();throw fail('Videos must be 50 MB or smaller.',413)}
- const directory=join(root,'media','products'),name=randomBytes(16).toString('hex')+'.'+extension;
+ const name=randomBytes(16).toString('hex')+'.'+extension;
+ if(mediaStorage){const chunks=[];let bytes=0,prefix=Buffer.alloc(0);for await(const chunk of req.iterator({destroyOnReturn:false})){bytes+=chunk.length;if(bytes>MAX_VIDEO_BYTES){req.resume();throw fail('Videos must be 50 MB or smaller.',413)}if(prefix.length<16)prefix=Buffer.concat([prefix,chunk.subarray(0,16-prefix.length)]);chunks.push(chunk)}const valid=extension==='mp4'?prefix.length>=12&&prefix.toString('ascii',4,8)==='ftyp':prefix.length>=4&&prefix.subarray(0,4).equals(Buffer.from([0x1a,0x45,0xdf,0xa3]));if(!bytes||!valid)throw fail('This file is not a supported MP4 or WebM video.',400);await mediaStorage.put(name,Buffer.concat(chunks,bytes),type);return {url:'/media/products/'+name,bytes}}
+ const directory=join(root,'media','products');
  await mkdir(directory,{recursive:true});
  const temporary=join(directory,name+'.upload'),target=join(directory,name);
  let handle,bytes=0,prefix=Buffer.alloc(0);

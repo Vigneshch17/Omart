@@ -8,11 +8,11 @@ import {canTransition} from './order-status.mjs';
 
 const fail=(message,status=400)=>Object.assign(new Error(message),{status});
 const equal=(a,b)=>timingSafeEqual(createHash('sha256').update(a).digest(),createHash('sha256').update(b).digest());
-export async function uploadProductImage(req,root){
+export async function uploadProductImage(req,root,mediaStorage=null){
     if(!['image/jpeg','image/png','image/webp'].includes(String(req.headers['content-type']).split(';')[0]))throw fail('Choose a JPEG, PNG or WebP image.',415);
     const chunks=[];let bytes=0;for await(const chunk of req.iterator({destroyOnReturn:false})){bytes+=chunk.length;if(bytes>10*1024*1024){req.resume();throw fail('Images must be 10 MB or smaller.',413)}chunks.push(chunk)}
     let image;try{image=await sharp(Buffer.concat(chunks),{limitInputPixels:40000000}).rotate().resize({width:1800,height:1800,fit:'inside',withoutEnlargement:true}).webp({quality:88}).toBuffer()}catch{throw fail('This image could not be read. Choose a valid JPEG, PNG or WebP.')}
-    const name=randomBytes(16).toString('hex')+'.webp';await mkdir(join(root,'media','products'),{recursive:true});await writeFile(join(root,'media','products',name),image,{flag:'wx'});return {url:'/media/products/'+name};
+    const name=randomBytes(16).toString('hex')+'.webp';if(mediaStorage)await mediaStorage.put(name,image,'image/webp');else{await mkdir(join(root,'media','products'),{recursive:true});await writeFile(join(root,'media','products',name),image,{flag:'wx'})}return {url:'/media/products/'+name};
 }
 export function mediaUpdate(products,id,body){
  if(!body||Object.keys(body).some(k=>!['imageUrl','imageUrls','videoUrl','revision'].includes(k)))throw fail('Only product image and video fields can be changed.');
@@ -27,7 +27,7 @@ export function deliveryUpdate(order,body){
  if(!['Processing','Shipped','Delivered'].includes(body.status)||!canTransition(order.status,body.status))throw fail('Choose the next delivery stage.');
  return [order.id,body.status,order.paymentStatus||'Not collected online',body.expectedVersion];
 }
-export function createStaffHandler({env,config,root,json,readBody,clientIp,getProducts,catalogRevision,replaceProducts,getOrders,findOrder,updateOrder,uploadProductVideo,handleAbandonedCarts,requireAdmin=()=>false,getStaffCredentials=async()=>[],saveStaffCredential=async()=>{throw new Error('Password storage unavailable.')}}){
+export function createStaffHandler({env,config,root,json,readBody,clientIp,getProducts,catalogRevision,replaceProducts,getOrders,findOrder,updateOrder,uploadProductImage:storeProductImage=uploadProductImage,uploadProductVideo,handleAbandonedCarts,requireAdmin=()=>false,getStaffCredentials=async()=>[],saveStaffCredential=async()=>{throw new Error('Password storage unavailable.')}}){
  const sessions=new Map(),attempts=new Map(),uploads=new Map();
  let passwordChanges=Promise.resolve();
  const initial=role=>role==='delivery'?env.OMART_DELIVERY_PASSWORD:role==='media'?env.OMART_MEDIA_PASSWORD:null;
@@ -124,7 +124,7 @@ export function createStaffHandler({env,config,root,json,readBody,clientIp,getPr
    if(['media/images','media/videos'].includes(path)&&req.method==='POST'){
     const now=Date.now();let rate=uploads.get(token);if(!rate||rate.until<now)rate={count:0,until:now+60000};if(++rate.count>10)throw fail('Too many uploads. Try again in a minute.',429);uploads.set(token,rate);
     if(path==='media/videos'){json(res,201,await uploadProductVideo(req,root));return true}
-    json(res,201,await uploadProductImage(req,root));return true;
+    json(res,201,await storeProductImage(req,root));return true;
    }
    throw fail('Staff operation not found.',404);
   }catch(error){json(res,error.status||(error.code?503:400),{error:error.code?'The operation could not be completed. Please retry.':error.message});return true}
